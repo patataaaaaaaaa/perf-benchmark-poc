@@ -1,0 +1,33 @@
+--- a/codec/src/main/java/io/netty/handler/codec/DateFormatter.java
++++ b/codec/src/main/java/io/netty/handler/codec/DateFormatter.java
+@@ -456,13 +456,23 @@
+     }
+ 
+     private Date computeDate() {
+-        cal.set(Calendar.DAY_OF_MONTH, dayOfMonth);
+-        cal.set(Calendar.MONTH, month);
+-        cal.set(Calendar.YEAR, year);
+-        cal.set(Calendar.HOUR_OF_DAY, hours);
+-        cal.set(Calendar.MINUTE, minutes);
+-        cal.set(Calendar.SECOND, seconds);
+-        return cal.getTime();
++        // Compute the UTC epoch milliseconds directly instead of going through GregorianCalendar, which is
++        // comparatively expensive. The parser only accepts years >= 1601 and in-range hour/minute/second values,
++        // so a plain proleptic Gregorian calculation is equivalent to the lenient GregorianCalendar for the
++        // accepted inputs (including day-of-month overflow, which naturally rolls into the following month).
++        int y = year;
++        int m = month + 1;
++        y -= m <= 2 ? 1 : 0;
++        int era = (y >= 0 ? y : y - 399) / 400;
++        int yearOfEra = y - era * 400;
++        int dayOfYear = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + dayOfMonth - 1;
++        int dayOfEra = yearOfEra * 365 + yearOfEra / 4 - yearOfEra / 100 + dayOfYear;
++        long daysSinceEpoch = era * 146097L + dayOfEra - 719468L;
++        long millis = daysSinceEpoch * 86400000L
++                + hours * 3600000L
++                + minutes * 60000L
++                + seconds * 1000L;
++        return new Date(millis);
+     }
+ 
+     private String format0(Date date) {

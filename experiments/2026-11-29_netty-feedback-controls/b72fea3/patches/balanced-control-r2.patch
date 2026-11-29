@@ -1,0 +1,124 @@
+--- a/codec/src/main/java/io/netty/handler/codec/DateFormatter.java
++++ b/codec/src/main/java/io/netty/handler/codec/DateFormatter.java
+@@ -17,7 +17,6 @@
+ 
+ import static io.netty.util.internal.ObjectUtil.checkNotNull;
+ 
+-import io.netty.util.AsciiString;
+ import io.netty.util.concurrent.FastThreadLocal;
+ 
+ import java.util.BitSet;
+@@ -261,8 +260,26 @@
+         return false;
+     }
+ 
+-    private static boolean matchMonth(String month, CharSequence txt, int tokenStart) {
+-        return AsciiString.regionMatchesAscii(month, true, 0, txt, tokenStart, 3);
++    private static boolean matchMonthTail(CharSequence txt, int tokenStart,
++                                          char expectedSecond, char expectedThird) {
++        char c1 = txt.charAt(tokenStart + 1);
++        char c2 = txt.charAt(tokenStart + 2);
++        if (c1 >= 'A' && c1 <= 'Z') {
++            c1 += 32;
++        }
++        if (c2 >= 'A' && c2 <= 'Z') {
++            c2 += 32;
++        }
++        return c1 == expectedSecond && c2 == expectedThird;
++    }
++
++    private boolean matchMonthAndSet(CharSequence txt, int tokenStart,
++                                     char expectedSecond, char expectedThird, int calendarMonth) {
++        if (matchMonthTail(txt, tokenStart, expectedSecond, expectedThird)) {
++            month = calendarMonth;
++            return true;
++        }
++        return false;
+     }
+ 
+     private boolean tryParseMonth(CharSequence txt, int tokenStart, int tokenEnd) {
+@@ -272,35 +289,57 @@
+             return false;
+         }
+ 
+-        if (matchMonth("Jan", txt, tokenStart)) {
+-            month = Calendar.JANUARY;
+-        } else if (matchMonth("Feb", txt, tokenStart)) {
+-            month = Calendar.FEBRUARY;
+-        } else if (matchMonth("Mar", txt, tokenStart)) {
+-            month = Calendar.MARCH;
+-        } else if (matchMonth("Apr", txt, tokenStart)) {
+-            month = Calendar.APRIL;
+-        } else if (matchMonth("May", txt, tokenStart)) {
+-            month = Calendar.MAY;
+-        } else if (matchMonth("Jun", txt, tokenStart)) {
+-            month = Calendar.JUNE;
+-        } else if (matchMonth("Jul", txt, tokenStart)) {
+-            month = Calendar.JULY;
+-        } else if (matchMonth("Aug", txt, tokenStart)) {
+-            month = Calendar.AUGUST;
+-        } else if (matchMonth("Sep", txt, tokenStart)) {
+-            month = Calendar.SEPTEMBER;
+-        } else if (matchMonth("Oct", txt, tokenStart)) {
+-            month = Calendar.OCTOBER;
+-        } else if (matchMonth("Nov", txt, tokenStart)) {
+-            month = Calendar.NOVEMBER;
+-        } else if (matchMonth("Dec", txt, tokenStart)) {
+-            month = Calendar.DECEMBER;
+-        } else {
++        // The first character narrows the month down to at most three candidates. This avoids
++        // matching the token against every month name in sequence, which particularly penalizes
++        // the later months (e.g. Dec) and invalid tokens that would otherwise try all twelve.
++        char c0 = txt.charAt(tokenStart);
++        if (c0 >= 'A' && c0 <= 'Z') {
++            c0 += 32;
++        }
++
++        switch (c0) {
++        case 'j':
++            if (matchMonthTail(txt, tokenStart, 'a', 'n')) {
++                month = Calendar.JANUARY;
++            } else if (matchMonthTail(txt, tokenStart, 'u', 'n')) {
++                month = Calendar.JUNE;
++            } else if (matchMonthTail(txt, tokenStart, 'u', 'l')) {
++                month = Calendar.JULY;
++            } else {
++                return false;
++            }
++            return true;
++        case 'f':
++            return matchMonthAndSet(txt, tokenStart, 'e', 'b', Calendar.FEBRUARY);
++        case 'm':
++            if (matchMonthTail(txt, tokenStart, 'a', 'r')) {
++                month = Calendar.MARCH;
++            } else if (matchMonthTail(txt, tokenStart, 'a', 'y')) {
++                month = Calendar.MAY;
++            } else {
++                return false;
++            }
++            return true;
++        case 'a':
++            if (matchMonthTail(txt, tokenStart, 'p', 'r')) {
++                month = Calendar.APRIL;
++            } else if (matchMonthTail(txt, tokenStart, 'u', 'g')) {
++                month = Calendar.AUGUST;
++            } else {
++                return false;
++            }
++            return true;
++        case 's':
++            return matchMonthAndSet(txt, tokenStart, 'e', 'p', Calendar.SEPTEMBER);
++        case 'o':
++            return matchMonthAndSet(txt, tokenStart, 'c', 't', Calendar.OCTOBER);
++        case 'n':
++            return matchMonthAndSet(txt, tokenStart, 'o', 'v', Calendar.NOVEMBER);
++        case 'd':
++            return matchMonthAndSet(txt, tokenStart, 'e', 'c', Calendar.DECEMBER);
++        default:
+             return false;
+         }
+-
+-        return true;
+     }
+ 
+     private boolean tryParseYear(CharSequence txt, int tokenStart, int tokenEnd) {
