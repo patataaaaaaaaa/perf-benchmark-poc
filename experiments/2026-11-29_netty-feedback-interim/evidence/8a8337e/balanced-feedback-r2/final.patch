@@ -1,0 +1,95 @@
+--- a/common/src/main/java/io/netty/util/Recycler.java
++++ b/common/src/main/java/io/netty/util/Recycler.java
+@@ -197,7 +197,7 @@
+ 
+     final int threadLocalSize() {
+         LocalPool<T> localPool = threadLocal.getIfExists();
+-        return localPool == null ? 0 : localPool.pooledHandles.size();
++        return localPool == null ? 0 : localPool.size();
+     }
+ 
+     /**
+@@ -256,22 +256,49 @@
+     }
+ 
+     private static final class LocalPool<T> {
++        private static final int INITIAL_LOCAL_CAPACITY = 32;
++        // The id of the thread that owns this pool. Using the id instead of a Thread reference keeps
++        // the pool from strongly referencing (and thus retaining) its owning thread.
++        private final long ownerThreadId;
+         private final int ratioInterval;
++        private final int localCapacity;
+         private volatile MessagePassingQueue<DefaultHandle<T>> pooledHandles;
+         private int ratioCounter;
++        // LIFO stack of handles released by the owning thread. This is only ever accessed by the owning
++        // thread, so it needs no synchronization. Handles released by other threads go through the
++        // thread-safe MPSC queue instead.
++        private DefaultHandle<T>[] localHandles;
++        private int localHandleCount;
+ 
+         @SuppressWarnings("unchecked")
+         LocalPool(int maxCapacity, int ratioInterval, int chunkSize) {
++            this.ownerThreadId = Thread.currentThread().getId();
+             this.ratioInterval = ratioInterval;
++            this.localCapacity = maxCapacity;
+             if (BLOCKING_POOL) {
+                 pooledHandles = new BlockingMessageQueue<DefaultHandle<T>>(maxCapacity);
+             } else {
+                 pooledHandles = (MessagePassingQueue<DefaultHandle<T>>) newMpscQueue(chunkSize, maxCapacity);
+             }
++            localHandles = new DefaultHandle[min(maxCapacity, INITIAL_LOCAL_CAPACITY)];
+             ratioCounter = ratioInterval; // Start at interval so the first one will be recycled.
+         }
+ 
++        int size() {
++            MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
++            return localHandleCount + (handles == null ? 0 : handles.size());
++        }
++
+         DefaultHandle<T> claim() {
++            int count = localHandleCount;
++            if (count > 0) {
++                DefaultHandle<T>[] handles = localHandles;
++                DefaultHandle<T> handle = handles[--count];
++                handles[count] = null;
++                localHandleCount = count;
++                handle.toClaimed();
++                return handle;
++            }
+             MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
+             if (handles == null) {
+                 return null;
+@@ -287,8 +314,31 @@
+             handle.toAvailable();
+             MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
+             if (handles != null) {
+-                handles.relaxedOffer(handle);
+-            }
++                // The common case is that the object is released by the same thread that claimed it.
++                // In that case we can use the owner-only stack and avoid the thread-safe queue.
++                if (Thread.currentThread().getId() == ownerThreadId) {
++                    pushLocal(handle);
++                } else {
++                    handles.relaxedOffer(handle);
++                }
++            }
++        }
++
++        private void pushLocal(DefaultHandle<T> handle) {
++            int count = localHandleCount;
++            DefaultHandle<T>[] handles = localHandles;
++            if (count == handles.length) {
++                if (count >= localCapacity) {
++                    // The pool is full, drop the handle just like a full MPSC queue would.
++                    return;
++                }
++                int newCapacity = min(localCapacity, count << 1);
++                DefaultHandle<T>[] newHandles = new DefaultHandle[newCapacity];
++                System.arraycopy(handles, 0, newHandles, 0, count);
++                localHandles = handles = newHandles;
++            }
++            handles[count] = handle;
++            localHandleCount = count + 1;
+         }
+ 
+         DefaultHandle<T> newHandle() {

@@ -1,0 +1,19 @@
+--- a/codec-http2/src/main/java/io/netty/handler/codec/http2/HpackStaticTable.java
++++ b/codec-http2/src/main/java/io/netty/handler/codec/http2/HpackStaticTable.java
+@@ -151,10 +151,14 @@
+             return -1;
+         }
+ 
+-        // Note this assumes all entries for a given header field are sequential.
++        // All entries for a given header field are sequential, so once the name no longer matches we
++        // know the field is not present and can stop scanning early.
+         while (index <= length) {
+             HpackHeaderField entry = getEntry(index);
+-            if (equalsVariableTime(name, entry.name) && equalsVariableTime(value, entry.value)) {
++            if (!equalsVariableTime(name, entry.name)) {
++                break;
++            }
++            if (equalsVariableTime(value, entry.value)) {
+                 return index;
+             }
+             index++;

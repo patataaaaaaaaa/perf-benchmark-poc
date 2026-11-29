@@ -1,0 +1,250 @@
+{
+  "task": "b72fea3",
+  "versions": [
+    "original",
+    "developer",
+    "recipe-dfaf594640b7-balanced-feedback-r1"
+  ],
+  "status": "complete",
+  "policy": "container-pressure-v33",
+  "accepted_blocks": 5,
+  "scene_count": 2,
+  "metrics": {
+    "time": {
+      "developer": 1.2242950242262096,
+      "recipe-dfaf594640b7-balanced-feedback-r1": 1.2258991143826943
+    },
+    "cpu": {
+      "developer": 1.2247514824169663,
+      "recipe-dfaf594640b7-balanced-feedback-r1": 1.2261430689088255
+    },
+    "allocation": {
+      "developer": 1.00000108249351,
+      "recipe-dfaf594640b7-balanced-feedback-r1": 1.0000010884511508
+    }
+  },
+  "scenes": [
+    {
+      "scenario": [
+        "io.netty.handler.codec.DateFormatter2Benchmark.parseHttpHeaderDateFormatterNew",
+        {
+          "DATE_STRING": "Sun, 27 Jan 2016 19:18:46 GMT"
+        },
+        "thrpt",
+        "ops/s"
+      ],
+      "metrics": {
+        "time": {
+          "five_block_scores": {
+            "original": [
+              5034845.281175529,
+              5043953.216343652,
+              4931264.502109114,
+              5089725.540395393,
+              5035508.850883162
+            ],
+            "developer": [
+              5762157.892870936,
+              5963489.202934925,
+              5892931.470817107,
+              5754495.993938045,
+              5954609.471296641
+            ],
+            "recipe-dfaf594640b7-balanced-feedback-r1": [
+              5919014.868017758,
+              5910594.993748558,
+              5927020.213303531,
+              5938501.506729554,
+              5932495.9332367685
+            ]
+          },
+          "paired_geomean_vs_original": {
+            "developer": 1.1667152399566465,
+            "recipe-dfaf594640b7-balanced-feedback-r1": 1.1787877969496026
+          }
+        },
+        "cpu": {
+          "five_block_scores": {
+            "original": [
+              199.672906707183,
+              199.33800193795648,
+              204.1069849386637,
+              197.81216971338,
+              199.73379579051098
+            ],
+            "developer": [
+              174.4154535551161,
+              168.51427844189894,
+              170.58016726082238,
+              174.46638948471872,
+              168.7386971042014
+            ],
+            "recipe-dfaf594640b7-balanced-feedback-r1": [
+              169.76518335843943,
+              170.00488379902345,
+              169.5009005716118,
+              169.473513783174,
+              169.35530002599114
+            ]
+          },
+          "paired_geomean_vs_original": {
+            "developer": 1.1680972474292042,
+            "recipe-dfaf594640b7-balanced-feedback-r1": 1.179825563446899
+          }
+        },
+        "allocation": {
+          "five_block_scores": {
+            "original": [
+              24.000134100945353,
+              24.0001341529088,
+              24.0001368626778,
+              24.00013279923985,
+              24.000133788002522
+            ],
+            "developer": [
+              24.000117099655284,
+              24.000113056334413,
+              24.000114531037006,
+              24.000116945211097,
+              24.000113471894153
+            ],
+            "recipe-dfaf594640b7-balanced-feedback-r1": [
+              24.000114034633942,
+              24.000114328027,
+              24.0001136820498,
+              24.000113390656242,
+              24.000113588641565
+            ]
+          },
+          "paired_geomean_vs_original": {
+            "developer": 1.0000008049931626,
+            "recipe-dfaf594640b7-balanced-feedback-r1": 1.0000008556606559
+          }
+        }
+      }
+    },
+    {
+      "scenario": [
+        "io.netty.handler.codec.DateFormatter2Benchmark.parseHttpHeaderDateFormatterNew",
+        {
+          "DATE_STRING": "Sun, 27 Dec 2016 19:18:46 GMT"
+        },
+        "thrpt",
+        "ops/s"
+      ],
+      "metrics": {
+        "time": {
+          "five_block_scores": {
+            "original": [
+              4553483.293514388,
+              4547748.764341142,
+              4582721.412684205,
+              4571300.07907572,
+              4594427.163379879
+            ],
+            "developer": [
+              5990106.994012944,
+              5815291.889838188,
+              5854133.346581175,
+              5874122.865691421,
+              5823170.7727262
+            ],
+            "recipe-dfaf594640b7-balanced-feedback-r1": [
+              5688639.948558944,
+              5777289.855125533,
+              5892660.50456157,
+              5874376.553848973,
+              5900626.439741259
+            ]
+          },
+          "paired_geomean_vs_original": {
+            "developer": 1.2847164886615796,
+            "recipe-dfaf594640b7-balanced-feedback-r1": 1.274893278105869
+          }
+        },
+        "cpu": {
+          "five_block_scores": {
+            "original": [
+              220.57934766278487,
+              221.10027562617867,
+              219.51715742609318,
+              219.90640608329417,
+              218.91832912854534
+            ],
+            "developer": [
+              168.10249533824765,
+              172.93645430947856,
+              171.74935240870747,
+              171.29589781097727,
+              172.56594390236066
+            ],
+            "recipe-dfaf594640b7-balanced-feedback-r1": [
+              176.8508064386098,
+              174.3051490316149,
+              170.8230457389145,
+              171.2758550840758,
+              170.0827525634037
+            ]
+          },
+          "paired_geomean_vs_original": {
+            "developer": 1.28415352145025,
+            "recipe-dfaf594640b7-balanced-feedback-r1": 1.2742789036040565
+          }
+        },
+        "allocation": {
+          "five_block_scores": {
+            "original": [
+              24.000148614405205,
+              24.000148524425498,
+              24.000147344626136,
+              24.00014718443851,
+              24.00014731205113
+            ],
+            "developer": [
+              24.00011401087358,
+              24.000116008951263,
+              24.000114911043614,
+              24.00011486970928,
+              24.000115979313623
+            ],
+            "recipe-dfaf594640b7-balanced-feedback-r1": [
+              24.000118616014138,
+              24.000118275343393,
+              24.000114381052878,
+              24.000114605946838,
+              24.000114551818683
+            ]
+          },
+          "paired_geomean_vs_original": {
+            "developer": 1.0000013599939341,
+            "recipe-dfaf594640b7-balanced-feedback-r1": 1.0000013212417
+          }
+        }
+      }
+    }
+  ],
+  "frozen_source_sha256": {
+    "original": {
+      "codec/src/main/java/io/netty/handler/codec/DateFormatter.java": "c65eec3befdec69734f0b83b7e4e23e6f1822f5f45ca268dde865ce27178ba9c",
+      "common/src/main/java/io/netty/util/AsciiString.java": "e2197a5747effb2f5fa80e2c4f118a5107de7c31b9b04f23db5d674b5f585a77"
+    },
+    "developer": {
+      "codec/src/main/java/io/netty/handler/codec/DateFormatter.java": "b3476d3de1ff9de6d85f4416f207878ee6f823db9f45bdb9b2b2ee091e6979f1",
+      "common/src/main/java/io/netty/util/AsciiString.java": "89340607f7505739b4b644f060447079b65435e77f06ffe8bf751765d69e7b1a"
+    },
+    "recipe-dfaf594640b7-balanced-feedback-r1": {
+      "codec/src/main/java/io/netty/handler/codec/DateFormatter.java": "9aa0c50f9507875e925dd9282f36faa23383b637efd40a054cc90418a970afc0",
+      "common/src/main/java/io/netty/util/AsciiString.java": "e2197a5747effb2f5fa80e2c4f118a5107de7c31b9b04f23db5d674b5f585a77"
+    }
+  },
+  "host": "dellserver",
+  "arm": "balanced-feedback-r1",
+  "source_result_sha256": "50d9f74417b657f8622095f6bc77518d481f3535b70c0bbf32f8cd07056a8b51",
+  "block_sha256": [
+    "b24137cdafb8980b53ca28fbc9a9a32e2f239ce53b748bd1349d7aec7682c5a9",
+    "cb95de632b5f7db056b8fc76e96771e50bff308be721e8ad22eab23e81b832f8",
+    "36dcc5a7d764eb08af97ac6cb2f65ff51f11091983c20b55a057c30fef33a9dc",
+    "93a5fd56e78930036a3329e0d00eaf3caf691d11d1ae8ea86fe71336acf1b56a",
+    "6600f91961e8c30a6b172108d2cccdb89889fdb103873352217936eaf4decd2c"
+  ]
+}

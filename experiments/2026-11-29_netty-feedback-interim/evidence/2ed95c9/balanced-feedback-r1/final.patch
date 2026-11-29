@@ -1,0 +1,141 @@
+--- a/codec-http2/src/main/java/io/netty/handler/codec/http2/HpackStaticTable.java
++++ b/codec-http2/src/main/java/io/netty/handler/codec/http2/HpackStaticTable.java
+@@ -31,7 +31,6 @@
+  */
+ package io.netty.handler.codec.http2;
+ 
+-import io.netty.handler.codec.UnsupportedValueConverter;
+ import io.netty.util.AsciiString;
+ 
+ import java.util.Arrays;
+@@ -117,14 +116,81 @@
+         return new HpackHeaderField(AsciiString.cached(name), AsciiString.cached(value));
+     }
+ 
+-    private static final CharSequenceMap<Integer> STATIC_INDEX_BY_NAME = createMap();
++    /**
++     * The number of header fields in the static table.
++     */
++    static final int length = STATIC_TABLE.size();
+ 
+     private static final int MAX_SAME_NAME_FIELD_INDEX = maxSameNameFieldIndex();
+ 
+-    /**
+-     * The number of header fields in the static table.
+-     */
+-    static final int length = STATIC_TABLE.size();
++    // The lookup is backed by a perfect hash table over the (case-insensitive) AsciiString
++    // hashes of the distinct header names in the static table. The multiplier and table size
++    // are selected at class initialization so that there are no collisions. The table is
++    // immutable after initialization and can be read concurrently without synchronization.
++    private static final int[] STATIC_INDEX_BY_HASH;
++    private static final int HASH_MULTIPLIER;
++    private static final int HASH_SHIFT;
++
++    static {
++        int[] indices = new int[length];
++        CharSequence[] names = new CharSequence[length];
++        int count = 0;
++        for (int index = 1; index <= length; index++) {
++            CharSequence name = getEntry(index).name;
++            boolean seen = false;
++            for (int i = 0; i < count; i++) {
++                if (AsciiString.contentEqualsIgnoreCase(names[i], name)) {
++                    seen = true;
++                    break;
++                }
++            }
++            if (!seen) {
++                names[count] = name;
++                indices[count] = index;
++                count++;
++            }
++        }
++
++        int[] hashes = new int[count];
++        for (int i = 0; i < count; i++) {
++            hashes[i] = AsciiString.hashCode(names[i]);
++        }
++
++        int[] table = null;
++        int multiplier = 1;
++        int shift = 0;
++        for (int bits = 8; bits <= 12 && table == null; bits++) {
++            int candidateShift = 32 - bits;
++            for (int candidate = 1; candidate < 1 << 20; candidate += 2) {
++                int[] candidateTable = new int[1 << bits];
++                boolean perfect = true;
++                for (int i = 0; i < count; i++) {
++                    int slot = hashes[i] * candidate >>> candidateShift;
++                    if (candidateTable[slot] != 0) {
++                        perfect = false;
++                        break;
++                    }
++                    candidateTable[slot] = indices[i];
++                }
++                if (perfect) {
++                    table = candidateTable;
++                    multiplier = candidate;
++                    shift = candidateShift;
++                    break;
++                }
++            }
++        }
++        if (table == null) {
++            throw new IllegalStateException("Unable to build a perfect hash for the HPACK static table");
++        }
++        STATIC_INDEX_BY_HASH = table;
++        HASH_MULTIPLIER = multiplier;
++        HASH_SHIFT = shift;
++        System.err.println("DEBUG perfect hash: size=" + table.length + " multiplier=" + multiplier
++                + " shift=" + shift + " identity="
++                + (getEntry(16).name == AsciiString.cached("accept-encoding"))
++                + " hash=" + AsciiString.hashCode(getEntry(16).name));
++    }
+ 
+     /**
+      * Return the header field at the given index value.
+@@ -138,11 +204,17 @@
+      * -1 if the header field name is not in the static table.
+      */
+     static int getIndex(CharSequence name) {
+-        Integer index = STATIC_INDEX_BY_NAME.get(name);
+-        if (index == null) {
++        int index = STATIC_INDEX_BY_HASH[AsciiString.hashCode(name) * HASH_MULTIPLIER >>> HASH_SHIFT];
++        if (index == 0) {
+             return NOT_FOUND;
+         }
+-        return index;
++        CharSequence staticName = getEntry(index).name;
++        // The identity check is a fast path for callers that reuse the cached AsciiString
++        // instances from the static table (which is common for the HTTP/2 codec).
++        if (staticName == name || AsciiString.contentEqualsIgnoreCase(name, staticName)) {
++            return index;
++        }
++        return NOT_FOUND;
+     }
+ 
+     /**
+@@ -180,22 +252,6 @@
+         return NOT_FOUND;
+     }
+ 
+-    // create a map CharSequenceMap header name to index value to allow quick lookup
+-    private static CharSequenceMap<Integer> createMap() {
+-        int length = STATIC_TABLE.size();
+-        @SuppressWarnings("unchecked")
+-        CharSequenceMap<Integer> ret = new CharSequenceMap<Integer>(true,
+-                UnsupportedValueConverter.<Integer>instance(), length);
+-        // Iterate through the static table in reverse order to
+-        // save the smallest index for a given name in the map.
+-        for (int index = length; index > 0; index--) {
+-            HpackHeaderField entry = getEntry(index);
+-            CharSequence name = entry.name;
+-            ret.set(name, index);
+-        }
+-        return ret;
+-    }
+-
+     /**
+      * Returns the last position in the array that contains multiple
+      * fields with the same name. Starting from this position, all

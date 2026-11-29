@@ -1,0 +1,184 @@
+--- a/codec-http2/src/main/java/io/netty/handler/codec/http2/HpackStaticTable.java
++++ b/codec-http2/src/main/java/io/netty/handler/codec/http2/HpackStaticTable.java
+@@ -31,7 +31,6 @@
+  */
+ package io.netty.handler.codec.http2;
+ 
+-import io.netty.handler.codec.UnsupportedValueConverter;
+ import io.netty.util.AsciiString;
+ 
+ import java.util.Arrays;
+@@ -117,14 +116,73 @@
+         return new HpackHeaderField(AsciiString.cached(name), AsciiString.cached(value));
+     }
+ 
+-    private static final CharSequenceMap<Integer> STATIC_INDEX_BY_NAME = createMap();
+-
+-    private static final int MAX_SAME_NAME_FIELD_INDEX = maxSameNameFieldIndex();
+-
+     /**
+      * The number of header fields in the static table.
+      */
+     static final int length = STATIC_TABLE.size();
++
++    private static final int HASH_MULTIPLIER;
++    private static final int HASH_SHIFT;
++    private static final int[] INDEX_BY_HASH;
++    private static final int[] LAST_INDEX_BY_HASH;
++
++    static {
++        // Build a perfect hash table for the unique static table names: each distinct name is
++        // placed in its own slot, so a lookup is a single slot access followed by an equality
++        // check. Duplicate names share a slot which records the lowest (first) index and the
++        // highest (last) index for that name. The table is built once and is immutable.
++        int size = 256;
++        int[] first = null;
++        int[] last = null;
++        int multiplier = 0;
++        int shift = 0;
++        while (first == null) {
++            shift = 32 - Integer.numberOfTrailingZeros(size);
++            first = new int[size];
++            last = new int[size];
++            int[] touched = new int[length];
++            for (int attempt = 0; attempt < 16384; attempt++) {
++                multiplier = 0x9E3779B1 * (attempt * 2 + 1);
++                int touchedCount = 0;
++                boolean collision = false;
++                for (int index = 1; index <= length; index++) {
++                    HpackHeaderField entry = getEntry(index);
++                    int slot = hash(entry.name, multiplier, shift);
++                    int existing = first[slot];
++                    if (existing == 0) {
++                        first[slot] = index;
++                        last[slot] = index;
++                        touched[touchedCount++] = slot;
++                    } else if (equalsVariableTime(entry.name, getEntry(existing).name)) {
++                        // Duplicate names must share the slot; keep the lowest index.
++                        last[slot] = index;
++                    } else {
++                        collision = true;
++                        break;
++                    }
++                }
++                if (!collision) {
++                    break;
++                }
++                for (int i = 0; i < touchedCount; i++) {
++                    first[touched[i]] = 0;
++                    last[touched[i]] = 0;
++                }
++                if (attempt == 16383) {
++                    // No multiplier worked for this table size; retry with a larger table.
++                    first = null;
++                    break;
++                }
++            }
++            if (first == null) {
++                size <<= 1;
++            }
++        }
++        HASH_MULTIPLIER = multiplier;
++        HASH_SHIFT = shift;
++        INDEX_BY_HASH = first;
++        LAST_INDEX_BY_HASH = last;
++    }
+ 
+     /**
+      * Return the header field at the given index value.
+@@ -138,8 +196,15 @@
+      * -1 if the header field name is not in the static table.
+      */
+     static int getIndex(CharSequence name) {
+-        Integer index = STATIC_INDEX_BY_NAME.get(name);
+-        if (index == null) {
++        return getIndex(name, hash(name));
++    }
++
++    private static int getIndex(CharSequence name, int slot) {
++        int index = INDEX_BY_HASH[slot];
++        if (index == 0) {
++            return NOT_FOUND;
++        }
++        if (!equalsVariableTime(name, getEntry(index).name)) {
+             return NOT_FOUND;
+         }
+         return index;
+@@ -150,7 +215,8 @@
+      * header field is not in the static table.
+      */
+     static int getIndexInsensitive(CharSequence name, CharSequence value) {
+-        int index = getIndex(name);
++        int slot = hash(name);
++        int index = getIndex(name, slot);
+         if (index == NOT_FOUND) {
+             return NOT_FOUND;
+         }
+@@ -161,16 +227,12 @@
+             return index;
+         }
+ 
+-        // Note this assumes all entries for a given header field are sequential.
++        // Note this assumes all entries for a given header field are sequential. The last index
++        // for the name was recorded when the perfect hash table was built.
++        int lastIndex = LAST_INDEX_BY_HASH[slot];
+         index++;
+-        while (index <= MAX_SAME_NAME_FIELD_INDEX) {
++        while (index <= lastIndex) {
+             entry = getEntry(index);
+-            if (!equalsVariableTime(name, entry.name)) {
+-                // As far as fields with the same name are placed in the table sequentially
+-                // and INDEX_BY_NAME returns index of the fist position, - it's safe to
+-                // exit immediately.
+-                return NOT_FOUND;
+-            }
+             if (equalsVariableTime(value, entry.value)) {
+                 return index;
+             }
+@@ -180,40 +242,12 @@
+         return NOT_FOUND;
+     }
+ 
+-    // create a map CharSequenceMap header name to index value to allow quick lookup
+-    private static CharSequenceMap<Integer> createMap() {
+-        int length = STATIC_TABLE.size();
+-        @SuppressWarnings("unchecked")
+-        CharSequenceMap<Integer> ret = new CharSequenceMap<Integer>(true,
+-                UnsupportedValueConverter.<Integer>instance(), length);
+-        // Iterate through the static table in reverse order to
+-        // save the smallest index for a given name in the map.
+-        for (int index = length; index > 0; index--) {
+-            HpackHeaderField entry = getEntry(index);
+-            CharSequence name = entry.name;
+-            ret.set(name, index);
+-        }
+-        return ret;
+-    }
+-
+-    /**
+-     * Returns the last position in the array that contains multiple
+-     * fields with the same name. Starting from this position, all
+-     * names are unique. Similar to {@link #getIndexInsensitive(CharSequence, CharSequence)} method
+-     * assumes all entries for a given header field are sequential
+-     */
+-    private static int maxSameNameFieldIndex() {
+-        final int length = STATIC_TABLE.size();
+-        HpackHeaderField cursor = getEntry(length);
+-        for (int index = length - 1; index > 0; index--) {
+-            HpackHeaderField entry = getEntry(index);
+-            if (equalsVariableTime(entry.name, cursor.name)) {
+-                return index + 1;
+-            } else {
+-                cursor = entry;
+-            }
+-        }
+-        return length;
++    private static int hash(CharSequence name) {
++        return hash(name, HASH_MULTIPLIER, HASH_SHIFT);
++    }
++
++    private static int hash(CharSequence name, int multiplier, int shift) {
++        return AsciiString.hashCode(name) * multiplier >>> shift;
+     }
+ 
+     // singleton

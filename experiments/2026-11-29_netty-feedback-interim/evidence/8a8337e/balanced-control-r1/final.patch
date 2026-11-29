@@ -1,0 +1,155 @@
+--- a/common/src/main/java/io/netty/util/Recycler.java
++++ b/common/src/main/java/io/netty/util/Recycler.java
+@@ -23,6 +23,7 @@
+ import io.netty.util.internal.logging.InternalLoggerFactory;
+ import org.jctools.queues.MessagePassingQueue;
+ 
++import java.lang.ref.WeakReference;
+ import java.util.ArrayDeque;
+ import java.util.Queue;
+ import java.util.concurrent.atomic.AtomicIntegerFieldUpdater;
+@@ -104,7 +105,10 @@
+             super.onRemoval(value);
+             MessagePassingQueue<DefaultHandle<T>> handles = value.pooledHandles;
+             value.pooledHandles = null;
+-            handles.clear();
++            if (handles != null) {
++                handles.clear();
++            }
++            value.clearSameThreadHandles();
+         }
+     };
+ 
+@@ -197,7 +201,7 @@
+ 
+     final int threadLocalSize() {
+         LocalPool<T> localPool = threadLocal.getIfExists();
+-        return localPool == null ? 0 : localPool.pooledHandles.size();
++        return localPool == null ? 0 : localPool.size();
+     }
+ 
+     /**
+@@ -257,38 +261,120 @@
+ 
+     private static final class LocalPool<T> {
+         private final int ratioInterval;
++        private final int maxCapacity;
++        /**
++         * The owning thread is only referenced weakly so that a still-referenced handled object does not keep
++         * its originating thread from being garbage-collected (see {@code RecyclerTest}).
++         */
++        private final WeakReference<Thread> owner;
+         private volatile MessagePassingQueue<DefaultHandle<T>> pooledHandles;
++        /**
++         * Same-thread releases are far more common than cross-thread releases. Keep those in a plain
++         * LIFO stack, only touching the thread-safe {@link #pooledHandles} queue when a handle is
++         * recycled by a thread other than the one that owns this pool.
++         */
++        private DefaultHandle<T>[] sameThreadHandles;
++        private int sameThreadSize;
+         private int ratioCounter;
+ 
+         @SuppressWarnings("unchecked")
+         LocalPool(int maxCapacity, int ratioInterval, int chunkSize) {
+             this.ratioInterval = ratioInterval;
++            this.maxCapacity = maxCapacity;
++            this.owner = new WeakReference<Thread>(Thread.currentThread());
+             if (BLOCKING_POOL) {
+                 pooledHandles = new BlockingMessageQueue<DefaultHandle<T>>(maxCapacity);
+             } else {
+                 pooledHandles = (MessagePassingQueue<DefaultHandle<T>>) newMpscQueue(chunkSize, maxCapacity);
+             }
++            sameThreadHandles = new DefaultHandle[min(chunkSize, maxCapacity)];
+             ratioCounter = ratioInterval; // Start at interval so the first one will be recycled.
+         }
+ 
+         DefaultHandle<T> claim() {
++            DefaultHandle<T> handle = claimSameThread();
++            if (handle != null) {
++                handle.toClaimed();
++                return handle;
++            }
+             MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
+             if (handles == null) {
+                 return null;
+             }
+-            DefaultHandle<T> handle = handles.relaxedPoll();
++            handle = handles.relaxedPoll();
+             if (null != handle) {
+                 handle.toClaimed();
+             }
+             return handle;
+         }
+ 
++        private DefaultHandle<T> claimSameThread() {
++            int size = sameThreadSize;
++            if (size == 0) {
++                return null;
++            }
++            int index = size - 1;
++            DefaultHandle<T>[] elements = sameThreadHandles;
++            DefaultHandle<T> handle = elements[index];
++            elements[index] = null;
++            sameThreadSize = index;
++            return handle;
++        }
++
+         void release(DefaultHandle<T> handle) {
+             handle.toAvailable();
++            if (owner.get() == Thread.currentThread()) {
++                releaseSameThread(handle);
++            } else {
++                MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
++                if (handles != null) {
++                    handles.relaxedOffer(handle);
++                }
++            }
++        }
++
++        private void releaseSameThread(DefaultHandle<T> handle) {
++            DefaultHandle<T>[] elements = sameThreadHandles;
++            if (elements == null) {
++                return;
++            }
++            int size = sameThreadSize;
++            if (size == maxCapacity) {
++                return;
++            }
++            if (size == elements.length) {
++                elements = grow(elements, size);
++                sameThreadHandles = elements;
++            }
++            elements[size] = handle;
++            sameThreadSize = size + 1;
++        }
++
++        private DefaultHandle<T>[] grow(DefaultHandle<T>[] elements, int size) {
++            DefaultHandle<T>[] newElements = new DefaultHandle[min(maxCapacity, size << 1)];
++            System.arraycopy(elements, 0, newElements, 0, size);
++            return newElements;
++        }
++
++        void clearSameThreadHandles() {
++            DefaultHandle<T>[] elements = sameThreadHandles;
++            sameThreadHandles = null;
++            if (elements != null) {
++                int size = sameThreadSize;
++                for (int i = 0; i < size; i++) {
++                    elements[i] = null;
++                }
++            }
++            sameThreadSize = 0;
++        }
++
++        int size() {
++            int size = sameThreadSize;
+             MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
+             if (handles != null) {
+-                handles.relaxedOffer(handle);
+-            }
++                size += handles.size();
++            }
++            return size;
+         }
+ 
+         DefaultHandle<T> newHandle() {

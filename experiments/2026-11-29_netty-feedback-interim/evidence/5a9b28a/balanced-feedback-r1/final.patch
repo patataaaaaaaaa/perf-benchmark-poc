@@ -1,0 +1,85 @@
+--- a/common/src/main/java/io/netty/util/Recycler.java
++++ b/common/src/main/java/io/netty/util/Recycler.java
+@@ -211,7 +211,7 @@
+     @VisibleForTesting
+     final int threadLocalSize() {
+         LocalPool<T> localPool = threadLocal.getIfExists();
+-        return localPool == null ? 0 : localPool.pooledHandles.size() + localPool.batch.size();
++        return localPool == null ? 0 : localPool.pooledHandles.size() + localPool.batchSize;
+     }
+ 
+     /**
+@@ -297,7 +297,10 @@
+     private static final class LocalPool<T> implements MessagePassingQueue.Consumer<DefaultHandle<T>> {
+         private final int ratioInterval;
+         private final int chunkSize;
+-        private final ArrayDeque<DefaultHandle<T>> batch;
++        private final DefaultHandle<T>[] batch;
++        private int batchHead;
++        private int batchTail;
++        private int batchSize;
+         private volatile Thread owner;
+         private volatile MessagePassingQueue<DefaultHandle<T>> pooledHandles;
+         private int ratioCounter;
+@@ -306,7 +309,7 @@
+         LocalPool(int maxCapacity, int ratioInterval, int chunkSize) {
+             this.ratioInterval = ratioInterval;
+             this.chunkSize = chunkSize;
+-            batch = new ArrayDeque<DefaultHandle<T>>(chunkSize);
++            batch = (DefaultHandle<T>[]) new DefaultHandle<?>[chunkSize];
+             Thread currentThread = Thread.currentThread();
+             owner = !BATCH_FAST_TL_ONLY || currentThread instanceof FastThreadLocalThread ? currentThread : null;
+             if (BLOCKING_POOL) {
+@@ -322,13 +325,25 @@
+             if (handles == null) {
+                 return null;
+             }
+-            if (batch.isEmpty()) {
++            if (batchSize == 0) {
++                DefaultHandle<T> polled = handles.relaxedPoll();
++                if (polled != null) {
++                    // Fill the batch with the remaining handles, but keep the one already polled.
++                    handles.drain(this, chunkSize - 1);
++                    polled.toClaimed();
++                    return polled;
++                }
+                 handles.drain(this, chunkSize);
+-            }
+-            DefaultHandle<T> handle = batch.pollFirst();
+-            if (null != handle) {
+-                handle.toClaimed();
+-            }
++                if (batchSize == 0) {
++                    return null;
++                }
++            }
++            DefaultHandle<T> handle = batch[batchHead];
++            batch[batchHead] = null;
++            int head = batchHead + 1;
++            batchHead = head == batch.length ? 0 : head;
++            batchSize--;
++            handle.toClaimed();
+             return handle;
+         }
+ 
+@@ -339,7 +354,7 @@
+                 handle.unguardedToAvailable();
+             }
+             Thread owner = this.owner;
+-            if (owner != null && Thread.currentThread() == owner && batch.size() < chunkSize) {
++            if (owner != null && Thread.currentThread() == owner && batchSize < chunkSize) {
+                 accept(handle);
+             } else if (owner != null && isTerminated(owner)) {
+                 this.owner = null;
+@@ -368,7 +383,10 @@
+ 
+         @Override
+         public void accept(DefaultHandle<T> e) {
+-            batch.addLast(e);
++            batch[batchTail] = e;
++            int tail = batchTail + 1;
++            batchTail = tail == batch.length ? 0 : tail;
++            batchSize++;
+         }
+     }
+ 

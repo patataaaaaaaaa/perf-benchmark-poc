@@ -1,0 +1,148 @@
+--- a/codec-http2/src/main/java/io/netty/handler/codec/http2/HpackStaticTable.java
++++ b/codec-http2/src/main/java/io/netty/handler/codec/http2/HpackStaticTable.java
+@@ -31,7 +31,6 @@
+  */
+ package io.netty.handler.codec.http2;
+ 
+-import io.netty.handler.codec.UnsupportedValueConverter;
+ import io.netty.util.AsciiString;
+ 
+ import java.util.Arrays;
+@@ -117,14 +116,55 @@
+         return new HpackHeaderField(AsciiString.cached(name), AsciiString.cached(value));
+     }
+ 
+-    private static final CharSequenceMap<Integer> STATIC_INDEX_BY_NAME = createMap();
+-
+     private static final int MAX_SAME_NAME_FIELD_INDEX = maxSameNameFieldIndex();
+ 
+     /**
+      * The number of header fields in the static table.
+      */
+     static final int length = STATIC_TABLE.size();
++
++    // The static table is immutable, so its names can be mapped with a perfect hash function. AsciiString
++    // caches its content hash, so after warm up the bucket can be selected without touching the name again.
++    // A single verification against the entry stored in the bucket is still required so that names which are
++    // not part of the static table (including hash collisions) are reported as missing.
++    private static final int HASH_TABLE_SIZE = 1024;
++    private static final int HASH_TABLE_MASK = HASH_TABLE_SIZE - 1;
++    private static final int NO_PERFECT_HASH = -1;
++    private static final int HASH_SALT;
++    private static final int[] STATIC_INDEX_BY_HASH;
++
++    static {
++        int salt = 0;
++        int[] table = null;
++        while (salt < 1 << 16) {
++            int[] candidate = new int[HASH_TABLE_SIZE];
++            boolean collision = false;
++            // Iterate in reverse order so that the smallest index is used for duplicated names.
++            for (int index = length; index > 0; index--) {
++                CharSequence fieldName = getEntry(index).name;
++                int bucket = bucketOfName(fieldName, salt);
++                int occupant = candidate[bucket];
++                if (occupant != 0 && !equalsVariableTime(fieldName, getEntry(occupant).name)) {
++                    collision = true;
++                    break;
++                }
++                candidate[bucket] = index;
++            }
++            if (!collision) {
++                table = candidate;
++                break;
++            }
++            salt++;
++        }
++        if (table == null) {
++            // Should never happen for the RFC 7541 static table, but keep a correct fallback just in case.
++            HASH_SALT = NO_PERFECT_HASH;
++            STATIC_INDEX_BY_HASH = null;
++        } else {
++            HASH_SALT = salt;
++            STATIC_INDEX_BY_HASH = table;
++        }
++    }
+ 
+     /**
+      * Return the header field at the given index value.
+@@ -138,11 +178,18 @@
+      * -1 if the header field name is not in the static table.
+      */
+     static int getIndex(CharSequence name) {
+-        Integer index = STATIC_INDEX_BY_NAME.get(name);
+-        if (index == null) {
++        if (HASH_SALT == NO_PERFECT_HASH) {
++            return linearGetIndex(name);
++        }
++        int index = STATIC_INDEX_BY_HASH[bucketOfName(name, HASH_SALT)];
++        if (index == 0) {
+             return NOT_FOUND;
+         }
+-        return index;
++        CharSequence fieldName = getEntry(index).name;
++        if (equalsVariableTime(name, fieldName) || equalsIgnoreCaseAscii(name, fieldName)) {
++            return index;
++        }
++        return NOT_FOUND;
+     }
+ 
+     /**
+@@ -180,20 +227,43 @@
+         return NOT_FOUND;
+     }
+ 
+-    // create a map CharSequenceMap header name to index value to allow quick lookup
+-    private static CharSequenceMap<Integer> createMap() {
+-        int length = STATIC_TABLE.size();
+-        @SuppressWarnings("unchecked")
+-        CharSequenceMap<Integer> ret = new CharSequenceMap<Integer>(true,
+-                UnsupportedValueConverter.<Integer>instance(), length);
+-        // Iterate through the static table in reverse order to
+-        // save the smallest index for a given name in the map.
+-        for (int index = length; index > 0; index--) {
+-            HpackHeaderField entry = getEntry(index);
+-            CharSequence name = entry.name;
+-            ret.set(name, index);
+-        }
+-        return ret;
++    private static int linearGetIndex(CharSequence name) {
++        for (int index = 1; index <= length; index++) {
++            if (equalsIgnoreCaseAscii(name, getEntry(index).name)) {
++                return index;
++            }
++        }
++        return NOT_FOUND;
++    }
++
++    private static int bucketOfName(CharSequence name, int salt) {
++        // AsciiString caches the content hash, and the static method computes the same case-insensitive hash
++        // for other CharSequence implementations.
++        int hash = AsciiString.hashCode(name);
++        hash ^= salt * 0x9E3779B9;
++        hash ^= hash >>> 16;
++        hash *= 0x85EBCA6B;
++        hash ^= hash >>> 13;
++        return hash & HASH_TABLE_MASK;
++    }
++
++    private static boolean equalsIgnoreCaseAscii(CharSequence a, CharSequence b) {
++        int len = a.length();
++        if (len != b.length()) {
++            return false;
++        }
++        for (int i = 0; i < len; i++) {
++            char c1 = a.charAt(i);
++            char c2 = b.charAt(i);
++            if (c1 != c2 && lowerAscii(c1) != lowerAscii(c2)) {
++                return false;
++            }
++        }
++        return true;
++    }
++
++    private static char lowerAscii(char c) {
++        return c >= 'A' && c <= 'Z' ? (char) (c + ('a' - 'A')) : c;
+     }
+ 
+     /**

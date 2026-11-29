@@ -1,0 +1,96 @@
+--- a/codec-http/src/main/java/io/netty/handler/codec/http/QueryStringEncoder.java
++++ b/codec-http/src/main/java/io/netty/handler/codec/http/QueryStringEncoder.java
+@@ -44,6 +44,7 @@
+     private boolean hasParams;
+     private static final byte WRITE_UTF_UNKNOWN = (byte) '?';
+     private static final char[] CHAR_MAP = "0123456789ABCDEF".toCharArray();
++    private static final int MIN_BULK_APPEND_LENGTH = 32;
+ 
+     /**
+      * Creates a new encoder that encodes a URI that starts with the specified
+@@ -126,8 +127,11 @@
+         for (int i = 0, len = s.length(); i < len;) {
+             char c = s.charAt(i);
+             if (dontNeedEncoding(c)) {
+-                uriBuilder.append(c);
+-                i++;
++                int start = i;
++                do {
++                    i++;
++                } while (i < len && dontNeedEncoding(s.charAt(i)));
++                appendUnreserved(s, start, i);
+             } else {
+                 int index = 0;
+                 if (buf == null) {
+@@ -153,35 +157,68 @@
+      * @see ByteBufUtil#writeUtf8(io.netty.buffer.ByteBuf, CharSequence, int, int)
+      */
+     private void encodeUtf8Component(CharSequence s) {
+-        for (int i = 0, len = s.length(); i < len; i++) {
++        for (int i = 0, len = s.length(); i < len;) {
+             char c = s.charAt(i);
+             if (c < 0x80) {
+                 if (dontNeedEncoding(c)) {
+-                    uriBuilder.append(c);
++                    int start = i;
++                    do {
++                        i++;
++                    } while (i < len && dontNeedEncoding(s.charAt(i)));
++                    appendUnreserved(s, start, i);
+                 } else {
+                     appendEncoded(c);
++                    i++;
+                 }
+             } else if (c < 0x800) {
+                 appendEncoded(0xc0 | (c >> 6));
+                 appendEncoded(0x80 | (c & 0x3f));
++                i++;
+             } else if (StringUtil.isSurrogate(c)) {
+                 if (!Character.isHighSurrogate(c)) {
+                     appendEncoded(WRITE_UTF_UNKNOWN);
++                    i++;
+                     continue;
+                 }
+                 // Surrogate Pair consumes 2 characters.
+-                if (++i == s.length()) {
++                if (++i == len) {
+                     appendEncoded(WRITE_UTF_UNKNOWN);
+                     break;
+                 }
+                 // Extra method to allow inlining the rest of writeUtf8 which is the most likely code path.
+                 writeUtf8Surrogate(c, s.charAt(i));
++                i++;
+             } else {
+                 appendEncoded(0xe0 | (c >> 12));
+                 appendEncoded(0x80 | ((c >> 6) & 0x3f));
+                 appendEncoded(0x80 | (c & 0x3f));
++                i++;
+             }
+         }
++    }
++
++    /**
++     * Appends a run of unreserved characters starting at {@code start}, returning the index just past
++     * the run. The first {@link #MIN_BULK_APPEND_LENGTH} characters are appended one by one (which is
++     * cheaper for short runs); if the run is longer, the remainder is appended to the
++     * {@link StringBuilder} in one go so that it grows once instead of many times.
++     */
++    private int appendUnreserved(CharSequence s, int start, int len) {
++        int i = start;
++        int limit = Math.min(len, start + MIN_BULK_APPEND_LENGTH);
++        do {
++            uriBuilder.append(s.charAt(i));
++            i++;
++        } while (i < limit && dontNeedEncoding(s.charAt(i)));
++        if (i == limit && i < len && dontNeedEncoding(s.charAt(i))) {
++            int bulkStart = i;
++            i++;
++            while (i < len && dontNeedEncoding(s.charAt(i))) {
++                i++;
++            }
++            uriBuilder.append(s, bulkStart, i);
++        }
++        return i;
+     }
+ 
+     private void writeUtf8Surrogate(char c, char c2) {

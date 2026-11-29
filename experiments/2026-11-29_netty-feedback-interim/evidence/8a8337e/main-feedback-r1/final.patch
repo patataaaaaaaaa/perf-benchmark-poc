@@ -1,0 +1,95 @@
+--- a/common/src/main/java/io/netty/util/Recycler.java
++++ b/common/src/main/java/io/netty/util/Recycler.java
+@@ -23,6 +23,7 @@
+ import io.netty.util.internal.logging.InternalLoggerFactory;
+ import org.jctools.queues.MessagePassingQueue;
+ 
++import java.lang.ref.WeakReference;
+ import java.util.ArrayDeque;
+ import java.util.Queue;
+ import java.util.concurrent.atomic.AtomicIntegerFieldUpdater;
+@@ -105,6 +106,7 @@
+             MessagePassingQueue<DefaultHandle<T>> handles = value.pooledHandles;
+             value.pooledHandles = null;
+             handles.clear();
++            value.sameThreadHandles.clear();
+         }
+     };
+ 
+@@ -197,7 +199,7 @@
+ 
+     final int threadLocalSize() {
+         LocalPool<T> localPool = threadLocal.getIfExists();
+-        return localPool == null ? 0 : localPool.pooledHandles.size();
++        return localPool == null ? 0 : localPool.size();
+     }
+ 
+     /**
+@@ -257,12 +259,18 @@
+ 
+     private static final class LocalPool<T> {
+         private final int ratioInterval;
++        private final int maxCapacity;
++        private final WeakReference<Thread> ownerThread;
++        private final Queue<DefaultHandle<T>> sameThreadHandles;
+         private volatile MessagePassingQueue<DefaultHandle<T>> pooledHandles;
+         private int ratioCounter;
+ 
+         @SuppressWarnings("unchecked")
+         LocalPool(int maxCapacity, int ratioInterval, int chunkSize) {
+             this.ratioInterval = ratioInterval;
++            this.maxCapacity = maxCapacity;
++            ownerThread = new WeakReference<Thread>(Thread.currentThread());
++            sameThreadHandles = new ArrayDeque<DefaultHandle<T>>();
+             if (BLOCKING_POOL) {
+                 pooledHandles = new BlockingMessageQueue<DefaultHandle<T>>(maxCapacity);
+             } else {
+@@ -272,23 +280,40 @@
+         }
+ 
+         DefaultHandle<T> claim() {
+-            MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
+-            if (handles == null) {
+-                return null;
+-            }
+-            DefaultHandle<T> handle = handles.relaxedPoll();
+-            if (null != handle) {
+-                handle.toClaimed();
+-            }
++            DefaultHandle<T> handle = sameThreadHandles.poll();
++            if (handle == null) {
++                MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
++                if (handles == null) {
++                    return null;
++                }
++                handle = handles.relaxedPoll();
++                if (handle == null) {
++                    return null;
++                }
++            }
++            handle.toClaimed();
+             return handle;
+         }
+ 
+         void release(DefaultHandle<T> handle) {
+             handle.toAvailable();
++            if (ownerThread.get() == Thread.currentThread()) {
++                // The common case is that an object is released by the thread that owns it. Avoid the
++                // atomics involved in offering to the MPSC queue and use a plain non-thread-safe queue.
++                if (sameThreadHandles.size() < maxCapacity) {
++                    sameThreadHandles.offer(handle);
++                }
++                return;
++            }
+             MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
+             if (handles != null) {
+                 handles.relaxedOffer(handle);
+             }
++        }
++
++        int size() {
++            MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
++            return sameThreadHandles.size() + (handles == null ? 0 : handles.size());
+         }
+ 
+         DefaultHandle<T> newHandle() {

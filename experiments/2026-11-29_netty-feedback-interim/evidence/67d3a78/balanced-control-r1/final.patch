@@ -1,0 +1,60 @@
+--- a/common/src/main/java/io/netty/util/internal/PlatformDependent0.java
++++ b/common/src/main/java/io/netty/util/internal/PlatformDependent0.java
+@@ -444,29 +444,34 @@
+                 return false;
+             }
+         }
+-        switch (remainingBytes) {
+-        case 7:
+-            return UNSAFE.getInt(bytes1, baseOffset1 + 3) == UNSAFE.getInt(bytes2, baseOffset2 + 3) &&
+-                   UNSAFE.getChar(bytes1, baseOffset1 + 1) == UNSAFE.getChar(bytes2, baseOffset2 + 1) &&
+-                   UNSAFE.getByte(bytes1, baseOffset1) == UNSAFE.getByte(bytes2, baseOffset2);
+-        case 6:
+-            return UNSAFE.getInt(bytes1, baseOffset1 + 2) == UNSAFE.getInt(bytes2, baseOffset2 + 2) &&
+-                   UNSAFE.getChar(bytes1, baseOffset1) == UNSAFE.getChar(bytes2, baseOffset2);
+-        case 5:
+-            return UNSAFE.getInt(bytes1, baseOffset1 + 1) == UNSAFE.getInt(bytes2, baseOffset2 + 1) &&
+-                   UNSAFE.getByte(bytes1, baseOffset1) == UNSAFE.getByte(bytes2, baseOffset2);
+-        case 4:
+-            return UNSAFE.getInt(bytes1, baseOffset1) == UNSAFE.getInt(bytes2, baseOffset2);
+-        case 3:
+-            return UNSAFE.getChar(bytes1, baseOffset1 + 1) == UNSAFE.getChar(bytes2, baseOffset2 + 1) &&
+-                   UNSAFE.getByte(bytes1, baseOffset1) == UNSAFE.getByte(bytes2, baseOffset2);
+-        case 2:
+-            return UNSAFE.getChar(bytes1, baseOffset1) == UNSAFE.getChar(bytes2, baseOffset2);
+-        case 1:
+-            return UNSAFE.getByte(bytes1, baseOffset1) == UNSAFE.getByte(bytes2, baseOffset2);
+-        default:
+-            return true;
+-        }
++        // Compare the remaining 0-7 bytes with the widest reads that fit. This performs the same
++        // Unsafe reads as the former 7-case switch but is much smaller, so the whole method can be
++        // inlined by the JIT.
++        long offset1 = baseOffset1;
++        long offset2 = baseOffset2;
++        int remaining = remainingBytes;
++        if (remaining >= 4) {
++            if (UNSAFE.getInt(bytes1, offset1) != UNSAFE.getInt(bytes2, offset2)) {
++                return false;
++            }
++            offset1 += 4;
++            offset2 += 4;
++            remaining -= 4;
++        }
++        if (remaining >= 2) {
++            if (UNSAFE.getChar(bytes1, offset1) != UNSAFE.getChar(bytes2, offset2)) {
++                return false;
++            }
++            offset1 += 2;
++            offset2 += 2;
++            remaining -= 2;
++        }
++        if (remaining >= 1) {
++            if (UNSAFE.getByte(bytes1, offset1) != UNSAFE.getByte(bytes2, offset2)) {
++                return false;
++            }
++        }
++        return true;
+     }
+ 
+     static int equalsConstantTime(byte[] bytes1, int startPos1, byte[] bytes2, int startPos2, int length) {

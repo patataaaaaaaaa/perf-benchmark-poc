@@ -1,0 +1,171 @@
+--- a/common/src/main/java/io/netty/util/Recycler.java
++++ b/common/src/main/java/io/netty/util/Recycler.java
+@@ -23,8 +23,11 @@
+ import io.netty.util.internal.logging.InternalLoggerFactory;
+ import org.jctools.queues.MessagePassingQueue;
+ 
++import java.lang.ref.WeakReference;
+ import java.util.ArrayDeque;
++import java.util.Arrays;
+ import java.util.Queue;
++import java.util.concurrent.atomic.AtomicInteger;
+ import java.util.concurrent.atomic.AtomicIntegerFieldUpdater;
+ 
+ import static io.netty.util.internal.PlatformDependent.newMpscQueue;
+@@ -102,9 +105,7 @@
+         @Override
+         protected void onRemoval(LocalPool<T> value) throws Exception {
+             super.onRemoval(value);
+-            MessagePassingQueue<DefaultHandle<T>> handles = value.pooledHandles;
+-            value.pooledHandles = null;
+-            handles.clear();
++            value.clear();
+         }
+     };
+ 
+@@ -197,7 +198,7 @@
+ 
+     final int threadLocalSize() {
+         LocalPool<T> localPool = threadLocal.getIfExists();
+-        return localPool == null ? 0 : localPool.pooledHandles.size();
++        return localPool == null ? 0 : localPool.size();
+     }
+ 
+     /**
+@@ -256,12 +257,21 @@
+     }
+ 
+     private static final class LocalPool<T> {
++        // Weak so that a strongly referenced pooled object cannot keep its originating thread alive.
++        private final WeakReference<Thread> ownerThread = new WeakReference<Thread>(Thread.currentThread());
++        private final int maxCapacity;
+         private final int ratioInterval;
++        private final AtomicInteger foreignSize = new AtomicInteger();
+         private volatile MessagePassingQueue<DefaultHandle<T>> pooledHandles;
++        // Owner-private LIFO stack. Only the thread that owns this LocalPool may read or write it,
++        // which is the common case because objects are usually recycled by the thread that claimed them.
++        private DefaultHandle<T>[] localStack;
++        private int localStackSize;
+         private int ratioCounter;
+ 
+         @SuppressWarnings("unchecked")
+         LocalPool(int maxCapacity, int ratioInterval, int chunkSize) {
++            this.maxCapacity = maxCapacity;
+             this.ratioInterval = ratioInterval;
+             if (BLOCKING_POOL) {
+                 pooledHandles = new BlockingMessageQueue<DefaultHandle<T>>(maxCapacity);
+@@ -272,22 +282,78 @@
+         }
+ 
+         DefaultHandle<T> claim() {
++            DefaultHandle<T> handle = pollLocal();
++            if (handle == null) {
++                MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
++                if (handles != null) {
++                    handle = handles.relaxedPoll();
++                    if (handle != null) {
++                        foreignSize.decrementAndGet();
++                    }
++                }
++            }
++            if (handle != null) {
++                handle.toClaimed();
++            }
++            return handle;
++        }
++
++        void release(DefaultHandle<T> handle) {
++            handle.toAvailable();
++            if (!BLOCKING_POOL && ownerThread.get() == Thread.currentThread()) {
++                offerLocal(handle);
++            } else {
++                offerForeign(handle);
++            }
++        }
++
++        @SuppressWarnings("unchecked")
++        private void offerLocal(DefaultHandle<T> handle) {
++            int size = localStackSize;
++            if (size + foreignSize.get() >= maxCapacity) {
++                return;
++            }
++            DefaultHandle<T>[] stack = localStack;
++            if (stack == null) {
++                stack = (DefaultHandle<T>[]) new DefaultHandle<?>[min(4, maxCapacity)];
++                localStack = stack;
++            } else if (size == stack.length) {
++                int newCapacity = min(maxCapacity, size << 1);
++                if (newCapacity <= size) {
++                    return;
++                }
++                stack = Arrays.copyOf(stack, newCapacity);
++                localStack = stack;
++            }
++            stack[size] = handle;
++            localStackSize = size + 1;
++        }
++
++        private DefaultHandle<T> pollLocal() {
++            int size = localStackSize;
++            if (size == 0) {
++                return null;
++            }
++            DefaultHandle<T>[] stack = localStack;
++            int index = size - 1;
++            DefaultHandle<T> handle = stack[index];
++            stack[index] = null; // Help the GC while the slot is unused.
++            localStackSize = index;
++            return handle;
++        }
++
++        private void offerForeign(DefaultHandle<T> handle) {
+             MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
+             if (handles == null) {
+-                return null;
+-            }
+-            DefaultHandle<T> handle = handles.relaxedPoll();
+-            if (null != handle) {
+-                handle.toClaimed();
+-            }
+-            return handle;
+-        }
+-
+-        void release(DefaultHandle<T> handle) {
+-            handle.toAvailable();
+-            MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
+-            if (handles != null) {
+-                handles.relaxedOffer(handle);
++                return;
++            }
++            int size = foreignSize.incrementAndGet();
++            if (size + localStackSize <= maxCapacity) {
++                if (!handles.relaxedOffer(handle)) {
++                    foreignSize.decrementAndGet();
++                }
++            } else {
++                foreignSize.decrementAndGet();
+             }
+         }
+ 
+@@ -297,6 +363,21 @@
+                 return new DefaultHandle<T>(this);
+             }
+             return null;
++        }
++
++        int size() {
++            return localStackSize + foreignSize.get();
++        }
++
++        void clear() {
++            MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
++            pooledHandles = null;
++            if (handles != null) {
++                handles.clear();
++            }
++            localStack = null;
++            localStackSize = 0;
++            foreignSize.set(0);
+         }
+     }
+ 

@@ -1,0 +1,123 @@
+--- a/common/src/main/java/io/netty/util/Recycler.java
++++ b/common/src/main/java/io/netty/util/Recycler.java
+@@ -23,8 +23,10 @@
+ import io.netty.util.internal.logging.InternalLoggerFactory;
+ import org.jctools.queues.MessagePassingQueue;
+ 
++import java.lang.ref.WeakReference;
+ import java.util.ArrayDeque;
+ import java.util.Queue;
++import java.util.concurrent.atomic.AtomicInteger;
+ import java.util.concurrent.atomic.AtomicIntegerFieldUpdater;
+ 
+ import static io.netty.util.internal.PlatformDependent.newMpscQueue;
+@@ -104,6 +106,9 @@
+             super.onRemoval(value);
+             MessagePassingQueue<DefaultHandle<T>> handles = value.pooledHandles;
+             value.pooledHandles = null;
++            value.localHead = null;
++            value.localSize = 0;
++            value.foreignSize.set(0);
+             handles.clear();
+         }
+     };
+@@ -197,7 +202,7 @@
+ 
+     final int threadLocalSize() {
+         LocalPool<T> localPool = threadLocal.getIfExists();
+-        return localPool == null ? 0 : localPool.pooledHandles.size();
++        return localPool == null ? 0 : localPool.size();
+     }
+ 
+     /**
+@@ -221,6 +226,8 @@
+         private volatile int state; // State is initialised to STATE_CLAIMED (aka. 0) so they can be released.
+         private final LocalPool<T> localPool;
+         private T value;
++        // Link used by the owning thread's local LIFO stack. Only ever touched by the owner thread.
++        private DefaultHandle<T> next;
+ 
+         DefaultHandle(LocalPool<T> localPool) {
+             this.localPool = localPool;
+@@ -257,12 +264,24 @@
+ 
+     private static final class LocalPool<T> {
+         private final int ratioInterval;
++        private final int maxCapacity;
++        // Weak so that a handle referencing its pool can never keep a terminated owner thread alive.
++        private final WeakReference<Thread> owner;
+         private volatile MessagePassingQueue<DefaultHandle<T>> pooledHandles;
++        // Number of handles currently in pooledHandles. This lets the owner thread keep the combined
++        // local-stack + queue occupancy within maxCapacity without going through the queue.
++        private final AtomicInteger foreignSize = new AtomicInteger();
++        // Owner-only LIFO used for the common case where an object is recycled by the thread that
++        // claimed it. It avoids all of the (multi-producer) queue synchronization on that path.
++        private DefaultHandle<T> localHead;
++        private int localSize;
+         private int ratioCounter;
+ 
+         @SuppressWarnings("unchecked")
+         LocalPool(int maxCapacity, int ratioInterval, int chunkSize) {
+             this.ratioInterval = ratioInterval;
++            this.maxCapacity = maxCapacity;
++            this.owner = new WeakReference<Thread>(Thread.currentThread());
+             if (BLOCKING_POOL) {
+                 pooledHandles = new BlockingMessageQueue<DefaultHandle<T>>(maxCapacity);
+             } else {
+@@ -272,12 +291,22 @@
+         }
+ 
+         DefaultHandle<T> claim() {
++            // The local stack is only accessed by the owner thread, so no synchronization is needed.
++            DefaultHandle<T> handle = localHead;
++            if (handle != null) {
++                localHead = handle.next;
++                handle.next = null;
++                localSize--;
++                handle.toClaimed();
++                return handle;
++            }
+             MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
+             if (handles == null) {
+                 return null;
+             }
+-            DefaultHandle<T> handle = handles.relaxedPoll();
++            handle = handles.relaxedPoll();
+             if (null != handle) {
++                foreignSize.decrementAndGet();
+                 handle.toClaimed();
+             }
+             return handle;
+@@ -286,9 +315,29 @@
+         void release(DefaultHandle<T> handle) {
+             handle.toAvailable();
+             MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
+-            if (handles != null) {
+-                handles.relaxedOffer(handle);
+-            }
++            if (handles == null) {
++                return;
++            }
++            if (Thread.currentThread() == owner.get()) {
++                // Fast path: push onto the owner-only LIFO, but only if the pool as a whole still has
++                // room. The foreign-size read is only a volatile read, not a CAS.
++                if (localSize + foreignSize.get() < maxCapacity) {
++                    handle.next = localHead;
++                    localHead = handle;
++                    localSize++;
++                }
++            } else {
++                // Slow path: hand the object back to the originating thread through the MPSC queue.
++                // Account for it before publishing so a concurrent claim can never underflow the count.
++                foreignSize.incrementAndGet();
++                if (!handles.relaxedOffer(handle)) {
++                    foreignSize.decrementAndGet();
++                }
++            }
++        }
++
++        int size() {
++            return localSize + foreignSize.get();
+         }
+ 
+         DefaultHandle<T> newHandle() {

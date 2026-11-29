@@ -1,0 +1,101 @@
+--- a/common/src/main/java/io/netty/util/Recycler.java
++++ b/common/src/main/java/io/netty/util/Recycler.java
+@@ -23,6 +23,7 @@
+ import io.netty.util.internal.logging.InternalLoggerFactory;
+ import org.jctools.queues.MessagePassingQueue;
+ 
++import java.lang.ref.WeakReference;
+ import java.util.ArrayDeque;
+ import java.util.Queue;
+ import java.util.concurrent.atomic.AtomicIntegerFieldUpdater;
+@@ -104,6 +105,9 @@
+             super.onRemoval(value);
+             MessagePassingQueue<DefaultHandle<T>> handles = value.pooledHandles;
+             value.pooledHandles = null;
++            ArrayDeque<DefaultHandle<T>> localPool = value.localPool;
++            value.localPool = null;
++            localPool.clear();
+             handles.clear();
+         }
+     };
+@@ -197,7 +201,7 @@
+ 
+     final int threadLocalSize() {
+         LocalPool<T> localPool = threadLocal.getIfExists();
+-        return localPool == null ? 0 : localPool.pooledHandles.size();
++        return localPool == null ? 0 : localPool.size();
+     }
+ 
+     /**
+@@ -257,12 +261,21 @@
+ 
+     private static final class LocalPool<T> {
+         private final int ratioInterval;
++        private final int maxCapacity;
++        // Held weakly so that a handle (which references its LocalPool) does not keep a terminated thread alive.
++        private final WeakReference<Thread> ownerThread;
++        // Releases made by the owning thread are very common and do not need the thread-safety of the MPSC queue.
++        // Keeping them in a plain, owner-confined queue avoids the atomic operations of the MPSC queue.
++        private ArrayDeque<DefaultHandle<T>> localPool = new ArrayDeque<DefaultHandle<T>>();
++        // Releases made by other threads are still delivered through the bounded MPSC queue.
+         private volatile MessagePassingQueue<DefaultHandle<T>> pooledHandles;
+         private int ratioCounter;
+ 
+         @SuppressWarnings("unchecked")
+         LocalPool(int maxCapacity, int ratioInterval, int chunkSize) {
+             this.ratioInterval = ratioInterval;
++            this.maxCapacity = maxCapacity;
++            this.ownerThread = new WeakReference<Thread>(Thread.currentThread());
+             if (BLOCKING_POOL) {
+                 pooledHandles = new BlockingMessageQueue<DefaultHandle<T>>(maxCapacity);
+             } else {
+@@ -271,20 +284,41 @@
+             ratioCounter = ratioInterval; // Start at interval so the first one will be recycled.
+         }
+ 
++        int size() {
++            MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
++            ArrayDeque<DefaultHandle<T>> local = localPool;
++            return (local == null ? 0 : local.size()) + (handles == null ? 0 : handles.size());
++        }
++
+         DefaultHandle<T> claim() {
+-            MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
+-            if (handles == null) {
+-                return null;
+-            }
+-            DefaultHandle<T> handle = handles.relaxedPoll();
+-            if (null != handle) {
+-                handle.toClaimed();
+-            }
++            ArrayDeque<DefaultHandle<T>> local = localPool;
++            DefaultHandle<T> handle = local == null ? null : local.pollLast();
++            if (handle == null) {
++                MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
++                if (handles == null) {
++                    return null;
++                }
++                handle = handles.relaxedPoll();
++                if (handle == null) {
++                    return null;
++                }
++            }
++            handle.toClaimed();
+             return handle;
+         }
+ 
+         void release(DefaultHandle<T> handle) {
+             handle.toAvailable();
++            if (!BLOCKING_POOL && Thread.currentThread() == ownerThread.get()) {
++                // The local pool is only touched by its owning thread, so no atomics are needed here.
++                // Drop the handle if the pool has been removed or is already full, to keep the
++                // per-thread capacity bounded.
++                ArrayDeque<DefaultHandle<T>> local = localPool;
++                if (local != null && local.size() < maxCapacity) {
++                    local.addLast(handle);
++                }
++                return;
++            }
+             MessagePassingQueue<DefaultHandle<T>> handles = pooledHandles;
+             if (handles != null) {
+                 handles.relaxedOffer(handle);

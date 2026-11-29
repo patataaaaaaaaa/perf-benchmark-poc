@@ -1,0 +1,24 @@
+--- a/common/src/main/java/io/netty/util/Recycler.java
++++ b/common/src/main/java/io/netty/util/Recycler.java
+@@ -322,11 +322,17 @@
+             if (handles == null) {
+                 return null;
+             }
++            DefaultHandle<T> handle;
+             if (batch.isEmpty()) {
+-                handles.drain(this, chunkSize);
+-            }
+-            DefaultHandle<T> handle = batch.pollFirst();
+-            if (null != handle) {
++                // Poll the queue directly instead of first draining a batch into the ArrayDeque and then
++                // immediately polling it again. This avoids a redundant ArrayDeque round-trip (and the
++                // drain callback) for every claim, which is the common path when the queue holds few
++                // handles. The order in which handles are claimed remains unchanged.
++                handle = handles.relaxedPoll();
++            } else {
++                handle = batch.pollFirst();
++            }
++            if (handle != null) {
+                 handle.toClaimed();
+             }
+             return handle;

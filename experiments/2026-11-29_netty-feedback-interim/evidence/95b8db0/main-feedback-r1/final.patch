@@ -1,0 +1,123 @@
+--- a/codec-http/src/main/java/io/netty/handler/codec/http/QueryStringDecoder.java
++++ b/codec-http/src/main/java/io/netty/handler/codec/http/QueryStringDecoder.java
+@@ -20,11 +20,8 @@
+ import java.net.URI;
+ import java.net.URLDecoder;
+ import java.nio.ByteBuffer;
+-import java.nio.CharBuffer;
+ import java.nio.charset.CharacterCodingException;
+ import java.nio.charset.Charset;
+-import java.nio.charset.CharsetDecoder;
+-import java.nio.charset.CoderResult;
+ import java.util.ArrayList;
+ import java.util.Collections;
+ import java.util.LinkedHashMap;
+@@ -233,7 +230,8 @@
+         if (s.charAt(from) == '?') {
+             from++;
+         }
+-        Map<String, List<String>> params = new LinkedHashMap<String, List<String>>();
++        // Avoid rehashing for typical (small) query strings while keeping the map bounded.
++        Map<String, List<String>> params = new LinkedHashMap<String, List<String>>(Math.min(paramsLimit, 32));
+         int nameStart = from;
+         int valueStart = -1;
+         int i;
+@@ -351,50 +349,66 @@
+             return s.substring(from, toExcluded);
+         }
+ 
+-        CharsetDecoder decoder = CharsetUtil.decoder(charset);
+-
+         // Each encoded byte takes 3 characters (e.g. "%20")
+         int decodedCapacity = (toExcluded - firstEscaped) / 3;
+-        ByteBuffer byteBuf = ByteBuffer.allocate(decodedCapacity);
+-        CharBuffer charBuf = CharBuffer.allocate(decodedCapacity);
++        byte[] buf = new byte[decodedCapacity];
++        boolean utf8 = CharsetUtil.UTF_8.equals(charset);
+ 
+         StringBuilder strBuf = new StringBuilder(len);
+         strBuf.append(s, from, firstEscaped);
+ 
+-        for (int i = firstEscaped; i < toExcluded; i++) {
++        int i = firstEscaped;
++        while (i < toExcluded) {
+             char c = s.charAt(i);
+-            if (c != '%') {
+-                strBuf.append(c != '+' || isPath? c : SPACE);
+-                continue;
++            if (c == '%') {
++                int bufIdx = 0;
++                boolean ascii = true;
++                do {
++                    if (i + 3 > toExcluded) {
++                        throw new IllegalArgumentException("unterminated escape sequence at index " + i + " of: " + s);
++                    }
++                    byte b = decodeHexByte(s, i + 1);
++                    buf[bufIdx++] = b;
++                    if (b < 0) {
++                        ascii = false;
++                    }
++                    i += 3;
++                } while (i < toExcluded && s.charAt(i) == '%');
++
++                if (utf8 && ascii) {
++                    for (int j = 0; j < bufIdx; j++) {
++                        strBuf.append((char) buf[j]);
++                    }
++                } else {
++                    strBuf.append(decodeBytes(buf, bufIdx, charset));
++                }
++            } else if (c == '+' && !isPath) {
++                strBuf.append(SPACE);
++                i++;
++            } else {
++                int start = i;
++                do {
++                    i++;
++                } while (i < toExcluded && s.charAt(i) != '%' && (isPath || s.charAt(i) != '+'));
++                strBuf.append(s, start, i);
+             }
+-
+-            byteBuf.clear();
+-            do {
+-                if (i + 3 > toExcluded) {
+-                    throw new IllegalArgumentException("unterminated escape sequence at index " + i + " of: " + s);
+-                }
+-                byteBuf.put(decodeHexByte(s, i + 1));
+-                i += 3;
+-            } while (i < toExcluded && s.charAt(i) == '%');
+-            i--;
+-
+-            byteBuf.flip();
+-            charBuf.clear();
+-            CoderResult result = decoder.reset().decode(byteBuf, charBuf, true);
++        }
++        return strBuf.toString();
++    }
++
++    private static String decodeBytes(byte[] buf, int len, Charset charset) {
++        String decoded = new String(buf, 0, len, charset);
++        // String's charset constructor replaces malformed input silently. Preserve the historical
++        // behaviour of failing on malformed input by doing a strict decode in the rare case the
++        // fast path produced a replacement character.
++        if (decoded.indexOf('\uFFFD') >= 0) {
+             try {
+-                if (!result.isUnderflow()) {
+-                    result.throwException();
+-                }
+-                result = decoder.flush(charBuf);
+-                if (!result.isUnderflow()) {
+-                    result.throwException();
+-                }
++                return charset.newDecoder().decode(ByteBuffer.wrap(buf, 0, len)).toString();
+             } catch (CharacterCodingException ex) {
+                 throw new IllegalStateException(ex);
+             }
+-            strBuf.append(charBuf.flip());
+-        }
+-        return strBuf.toString();
++        }
++        return decoded;
+     }
+ 
+     private static int findPathEndIndex(String uri) {

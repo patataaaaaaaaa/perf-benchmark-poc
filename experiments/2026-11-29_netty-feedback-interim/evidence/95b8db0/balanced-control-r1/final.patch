@@ -1,0 +1,97 @@
+--- a/codec-http/src/main/java/io/netty/handler/codec/http/QueryStringDecoder.java
++++ b/codec-http/src/main/java/io/netty/handler/codec/http/QueryStringDecoder.java
+@@ -351,12 +351,14 @@
+             return s.substring(from, toExcluded);
+         }
+ 
+-        CharsetDecoder decoder = CharsetUtil.decoder(charset);
+-
+-        // Each encoded byte takes 3 characters (e.g. "%20")
++        // Each encoded byte takes 3 characters (e.g. "%20"). A run of consecutive escapes can never
++        // contain more bytes than this, so a single scratch buffer can be reused for all runs.
+         int decodedCapacity = (toExcluded - firstEscaped) / 3;
+-        ByteBuffer byteBuf = ByteBuffer.allocate(decodedCapacity);
+-        CharBuffer charBuf = CharBuffer.allocate(decodedCapacity);
++        byte[] bytes = new byte[decodedCapacity];
++
++        // ASCII bytes map to the same characters in UTF-8, which allows the very common %20/%2B
++        // escapes to bypass temporary String allocation.
++        boolean asciiCompatible = charset.equals(CharsetUtil.UTF_8);
+ 
+         StringBuilder strBuf = new StringBuilder(len);
+         strBuf.append(s, from, firstEscaped);
+@@ -368,33 +370,56 @@
+                 continue;
+             }
+ 
+-            byteBuf.clear();
++            int bytesRead = 0;
++            boolean ascii = asciiCompatible;
+             do {
+                 if (i + 3 > toExcluded) {
+                     throw new IllegalArgumentException("unterminated escape sequence at index " + i + " of: " + s);
+                 }
+-                byteBuf.put(decodeHexByte(s, i + 1));
++                byte b = decodeHexByte(s, i + 1);
++                bytes[bytesRead++] = b;
++                if (b < 0) {
++                    ascii = false;
++                }
+                 i += 3;
+             } while (i < toExcluded && s.charAt(i) == '%');
+             i--;
+ 
+-            byteBuf.flip();
+-            charBuf.clear();
++            if (ascii) {
++                for (int j = 0; j < bytesRead; j++) {
++                    strBuf.append((char) bytes[j]);
++                }
++            } else {
++                String decoded = new String(bytes, 0, bytesRead, charset);
++                // String(byte[], Charset) replaces malformed input with U+FFFD instead of reporting it.
++                // Fall back to the strict decoder in the (rare) case where that replacement shows up, so
++                // malformed input keeps failing with the same IllegalStateException as before.
++                if (decoded.indexOf('\uFFFD') >= 0) {
++                    decoded = decodeBytesStrict(bytes, bytesRead, charset);
++                }
++                strBuf.append(decoded);
++            }
++        }
++        return strBuf.toString();
++    }
++
++    private static String decodeBytesStrict(byte[] bytes, int length, Charset charset) {
++        CharsetDecoder decoder = CharsetUtil.decoder(charset);
++        ByteBuffer byteBuf = ByteBuffer.wrap(bytes, 0, length);
++        CharBuffer charBuf = CharBuffer.allocate(length);
++        try {
+             CoderResult result = decoder.reset().decode(byteBuf, charBuf, true);
+-            try {
+-                if (!result.isUnderflow()) {
+-                    result.throwException();
+-                }
+-                result = decoder.flush(charBuf);
+-                if (!result.isUnderflow()) {
+-                    result.throwException();
+-                }
+-            } catch (CharacterCodingException ex) {
+-                throw new IllegalStateException(ex);
+-            }
+-            strBuf.append(charBuf.flip());
+-        }
+-        return strBuf.toString();
++            if (!result.isUnderflow()) {
++                result.throwException();
++            }
++            result = decoder.flush(charBuf);
++            if (!result.isUnderflow()) {
++                result.throwException();
++            }
++        } catch (CharacterCodingException ex) {
++            throw new IllegalStateException(ex);
++        }
++        return charBuf.flip().toString();
+     }
+ 
+     private static int findPathEndIndex(String uri) {

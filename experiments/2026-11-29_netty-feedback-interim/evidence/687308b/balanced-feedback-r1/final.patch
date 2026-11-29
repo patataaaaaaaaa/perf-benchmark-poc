@@ -1,0 +1,95 @@
+--- a/codec-http/src/main/java/io/netty/handler/codec/http/QueryStringEncoder.java
++++ b/codec-http/src/main/java/io/netty/handler/codec/http/QueryStringEncoder.java
+@@ -83,10 +83,39 @@
+     }
+ 
+     private void encodeComponent(CharSequence s) {
++        int len = s.length();
++        int i = 0;
++        while (i < len && dontNeedEncoding(s.charAt(i))) {
++            i++;
++        }
++        if (i == len) {
++            // The whole component consists of unreserved characters; append it in one go.
++            uriBuilder.append(s);
++            return;
++        }
++        // Find the trailing run of characters which do not need encoding. It is safe to append
++        // this run in one go without growing the builder more than the per-character path would.
++        int tailStart = len;
++        while (tailStart > i && dontNeedEncoding(s.charAt(tailStart - 1))) {
++            tailStart--;
++        }
++        if (tailStart < len && Character.isHighSurrogate(s.charAt(tailStart - 1))) {
++            // The high surrogate consumes the following character, so keep it in the encoded part.
++            tailStart++;
++        }
++        // Append the already validated unreserved prefix one character at a time. This keeps the
++        // builder growth pattern of partially encoded components unchanged, then continue from
++        // the first character that needs encoding.
++        for (int j = 0; j < i; j++) {
++            uriBuilder.append(s.charAt(j));
++        }
+         if (charset == null) {
+-            encodeUtf8Component(s);
++            encodeUtf8Component(s, i, tailStart);
+         } else {
+-            encodeNonUtf8Component(s);
++            encodeNonUtf8Component(s, i, tailStart);
++        }
++        if (tailStart < len) {
++            uriBuilder.append(s, tailStart, len);
+         }
+     }
+ 
+@@ -119,11 +148,11 @@
+      *
+      * @param s The String to encode
+      */
+-    private void encodeNonUtf8Component(CharSequence s) {
++    private void encodeNonUtf8Component(CharSequence s, int start, int end) {
+         //Don't allocate memory until needed
+         char[] buf = null;
+ 
+-        for (int i = 0, len = s.length(); i < len;) {
++        for (int i = start; i < end;) {
+             char c = s.charAt(i);
+             if (dontNeedEncoding(c)) {
+                 uriBuilder.append(c);
+@@ -131,14 +160,14 @@
+             } else {
+                 int index = 0;
+                 if (buf == null) {
+-                    buf = new char[s.length() - i];
++                    buf = new char[end - i];
+                 }
+ 
+                 do {
+                     buf[index] = c;
+                     index++;
+                     i++;
+-                } while (i < s.length() && !dontNeedEncoding(c = s.charAt(i)));
++                } while (i < end && !dontNeedEncoding(c = s.charAt(i)));
+ 
+                 byte[] bytes = new String(buf, 0, index).getBytes(charset);
+ 
+@@ -152,8 +181,8 @@
+     /**
+      * @see ByteBufUtil#writeUtf8(io.netty.buffer.ByteBuf, CharSequence, int, int)
+      */
+-    private void encodeUtf8Component(CharSequence s) {
+-        for (int i = 0, len = s.length(); i < len; i++) {
++    private void encodeUtf8Component(CharSequence s, int start, int end) {
++        for (int i = start; i < end; i++) {
+             char c = s.charAt(i);
+             if (c < 0x80) {
+                 if (dontNeedEncoding(c)) {
+@@ -170,7 +199,7 @@
+                     continue;
+                 }
+                 // Surrogate Pair consumes 2 characters.
+-                if (++i == s.length()) {
++                if (++i == end) {
+                     appendEncoded(WRITE_UTF_UNKNOWN);
+                     break;
+                 }

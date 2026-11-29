@@ -1,0 +1,113 @@
+--- a/codec-http/src/main/java/io/netty/handler/codec/http/QueryStringEncoder.java
++++ b/codec-http/src/main/java/io/netty/handler/codec/http/QueryStringEncoder.java
+@@ -120,10 +120,27 @@
+      * @param s The String to encode
+      */
+     private void encodeNonUtf8Component(CharSequence s) {
++        final int len = s.length();
++
++        // Fast path: when the whole component only contains unreserved characters it can be
++        // appended in one go, avoiding a char-by-char append for the common case.
++        int i = 0;
++        while (i < len && dontNeedEncoding(s.charAt(i))) {
++            i++;
++        }
++        if (i == len) {
++            uriBuilder.append(s);
++            return;
++        }
++
+         //Don't allocate memory until needed
+         char[] buf = null;
+-
+-        for (int i = 0, len = s.length(); i < len;) {
++        if (i > 0) {
++            // Append the leading unreserved run in one go.
++            uriBuilder.append(s, 0, i);
++        }
++
++        for (; i < len;) {
+             char c = s.charAt(i);
+             if (dontNeedEncoding(c)) {
+                 uriBuilder.append(c);
+@@ -131,14 +148,14 @@
+             } else {
+                 int index = 0;
+                 if (buf == null) {
+-                    buf = new char[s.length() - i];
++                    buf = new char[len - i];
+                 }
+ 
+                 do {
+                     buf[index] = c;
+                     index++;
+                     i++;
+-                } while (i < s.length() && !dontNeedEncoding(c = s.charAt(i)));
++                } while (i < len && !dontNeedEncoding(c = s.charAt(i)));
+ 
+                 byte[] bytes = new String(buf, 0, index).getBytes(charset);
+ 
+@@ -153,33 +170,55 @@
+      * @see ByteBufUtil#writeUtf8(io.netty.buffer.ByteBuf, CharSequence, int, int)
+      */
+     private void encodeUtf8Component(CharSequence s) {
+-        for (int i = 0, len = s.length(); i < len; i++) {
++        final int len = s.length();
++
++        // Fast path: when the whole component only contains unreserved characters it can be
++        // appended in one go, avoiding a char-by-char append for the common case.
++        int i = 0;
++        while (i < len && dontNeedEncoding(s.charAt(i))) {
++            i++;
++        }
++        if (i == len) {
++            uriBuilder.append(s);
++            return;
++        }
++        if (i > 0) {
++            // Append the leading unreserved run in one go.
++            uriBuilder.append(s, 0, i);
++        }
++
++        for (; i < len;) {
+             char c = s.charAt(i);
+             if (c < 0x80) {
+                 if (dontNeedEncoding(c)) {
+                     uriBuilder.append(c);
++                    i++;
+                 } else {
+                     appendEncoded(c);
++                    i++;
+                 }
+             } else if (c < 0x800) {
+                 appendEncoded(0xc0 | (c >> 6));
+                 appendEncoded(0x80 | (c & 0x3f));
++                i++;
+             } else if (StringUtil.isSurrogate(c)) {
+                 if (!Character.isHighSurrogate(c)) {
+                     appendEncoded(WRITE_UTF_UNKNOWN);
+-                    continue;
+-                }
+-                // Surrogate Pair consumes 2 characters.
+-                if (++i == s.length()) {
++                    i++;
++                } else if (++i == len) {
+                     appendEncoded(WRITE_UTF_UNKNOWN);
+                     break;
+-                }
+-                // Extra method to allow inlining the rest of writeUtf8 which is the most likely code path.
+-                writeUtf8Surrogate(c, s.charAt(i));
++                } else {
++                    // Surrogate Pair consumes 2 characters.
++                    // Extra method to allow inlining the rest of writeUtf8 which is the most likely code path.
++                    writeUtf8Surrogate(c, s.charAt(i));
++                    i++;
++                }
+             } else {
+                 appendEncoded(0xe0 | (c >> 12));
+                 appendEncoded(0x80 | ((c >> 6) & 0x3f));
+                 appendEncoded(0x80 | (c & 0x3f));
++                i++;
+             }
+         }
+     }

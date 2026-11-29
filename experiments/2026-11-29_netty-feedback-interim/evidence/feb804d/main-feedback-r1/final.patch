@@ -1,0 +1,64 @@
+--- a/common/src/main/java/io/netty/util/concurrent/AbstractScheduledEventExecutor.java
++++ b/common/src/main/java/io/netty/util/concurrent/AbstractScheduledEventExecutor.java
+@@ -248,17 +248,14 @@
+         if (inEventLoop()) {
+             scheduledTaskQueue().add(task.setId(nextTaskId++));
+         } else {
++            // Use the task itself as the Runnable that adds it to the scheduled task queue. This
++            // avoids allocating an additional Runnable for every submission from a foreign thread.
++            task.setPendingAdd();
+             final long deadlineNanos = task.deadlineNanos();
+-            final Runnable addToQueue = new Runnable() {
+-                @Override
+-                public void run() {
+-                    scheduledTaskQueue().add(task.setId(nextTaskId++));
+-                }
+-            };
+             if (beforeScheduledTaskSubmitted(deadlineNanos)) {
+-                execute(addToQueue);
++                execute(task);
+             } else {
+-                lazyExecute(addToQueue);
++                lazyExecute(task);
+                 // Second hook after scheduling to facilitate race-avoidance
+                 if (afterScheduledTaskSubmitted(deadlineNanos)) {
+                     execute(WAKEUP_TASK);
+--- a/common/src/main/java/io/netty/util/concurrent/ScheduledFutureTask.java
++++ b/common/src/main/java/io/netty/util/concurrent/ScheduledFutureTask.java
+@@ -51,6 +51,10 @@
+ 
+     private int queueIndex = INDEX_NOT_IN_QUEUE;
+ 
++    // Set when the task is handed to the executor from a foreign thread. In that case the task
++    // itself is used as the Runnable which adds it to the scheduled task queue.
++    private boolean pendingAdd;
++
+     ScheduledFutureTask(AbstractScheduledEventExecutor executor,
+             Runnable runnable, long nanoTime) {
+ 
+@@ -93,6 +97,10 @@
+     ScheduledFutureTask<V> setId(long id) {
+         this.id = id;
+         return this;
++    }
++
++    void setPendingAdd() {
++        pendingAdd = true;
+     }
+ 
+     @Override
+@@ -144,6 +152,14 @@
+     @Override
+     public void run() {
+         assert executor().inEventLoop();
++        if (pendingAdd) {
++            // This invocation is the submission from a foreign thread: add the task to the
++            // scheduled task queue and return without running it. It will be run once due.
++            pendingAdd = false;
++            AbstractScheduledEventExecutor executor = (AbstractScheduledEventExecutor) executor();
++            executor.scheduledTaskQueue().add(setId(executor.nextTaskId++));
++            return;
++        }
+         try {
+             if (periodNanos == 0) {
+                 if (setUncancellableInternal()) {

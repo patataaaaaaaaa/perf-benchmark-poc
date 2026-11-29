@@ -1,0 +1,93 @@
+--- a/codec-http/src/main/java/io/netty/handler/codec/http/QueryStringEncoder.java
++++ b/codec-http/src/main/java/io/netty/handler/codec/http/QueryStringEncoder.java
+@@ -83,6 +83,9 @@
+     }
+ 
+     private void encodeComponent(CharSequence s) {
++        // Reserve space for at least the unescaped component. Encoding may require more, but this avoids
++        // growing the builder in many small steps for components that need little or no escaping.
++        uriBuilder.ensureCapacity(uriBuilder.length() + s.length());
+         if (charset == null) {
+             encodeUtf8Component(s);
+         } else {
+@@ -123,22 +126,27 @@
+         //Don't allocate memory until needed
+         char[] buf = null;
+ 
+-        for (int i = 0, len = s.length(); i < len;) {
++        int len = s.length();
++        for (int i = 0; i < len;) {
+             char c = s.charAt(i);
+             if (dontNeedEncoding(c)) {
+-                uriBuilder.append(c);
+-                i++;
++                // Append the whole run of unreserved characters at once.
++                int start = i;
++                do {
++                    i++;
++                } while (i < len && dontNeedEncoding(s.charAt(i)));
++                uriBuilder.append(s, start, i);
+             } else {
+                 int index = 0;
+                 if (buf == null) {
+-                    buf = new char[s.length() - i];
++                    buf = new char[len - i];
+                 }
+ 
+                 do {
+                     buf[index] = c;
+                     index++;
+                     i++;
+-                } while (i < s.length() && !dontNeedEncoding(c = s.charAt(i)));
++                } while (i < len && !dontNeedEncoding(c = s.charAt(i)));
+ 
+                 byte[] bytes = new String(buf, 0, index).getBytes(charset);
+ 
+@@ -153,33 +161,44 @@
+      * @see ByteBufUtil#writeUtf8(io.netty.buffer.ByteBuf, CharSequence, int, int)
+      */
+     private void encodeUtf8Component(CharSequence s) {
+-        for (int i = 0, len = s.length(); i < len; i++) {
++        int len = s.length();
++        for (int i = 0; i < len;) {
+             char c = s.charAt(i);
+             if (c < 0x80) {
+                 if (dontNeedEncoding(c)) {
+-                    uriBuilder.append(c);
++                    // Append the whole run of unreserved ASCII characters at once.
++                    int start = i;
++                    do {
++                        i++;
++                    } while (i < len && (c = s.charAt(i)) < 0x80 && dontNeedEncoding(c));
++                    uriBuilder.append(s, start, i);
+                 } else {
+                     appendEncoded(c);
++                    i++;
+                 }
+             } else if (c < 0x800) {
+                 appendEncoded(0xc0 | (c >> 6));
+                 appendEncoded(0x80 | (c & 0x3f));
++                i++;
+             } else if (StringUtil.isSurrogate(c)) {
+                 if (!Character.isHighSurrogate(c)) {
+                     appendEncoded(WRITE_UTF_UNKNOWN);
++                    i++;
+                     continue;
+                 }
+                 // Surrogate Pair consumes 2 characters.
+-                if (++i == s.length()) {
++                if (++i == len) {
+                     appendEncoded(WRITE_UTF_UNKNOWN);
+                     break;
+                 }
+                 // Extra method to allow inlining the rest of writeUtf8 which is the most likely code path.
+                 writeUtf8Surrogate(c, s.charAt(i));
++                i++;
+             } else {
+                 appendEncoded(0xe0 | (c >> 12));
+                 appendEncoded(0x80 | ((c >> 6) & 0x3f));
+                 appendEncoded(0x80 | (c & 0x3f));
++                i++;
+             }
+         }
+     }

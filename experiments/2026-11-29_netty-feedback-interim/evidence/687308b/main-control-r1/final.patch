@@ -1,0 +1,33 @@
+--- a/codec-http/src/main/java/io/netty/handler/codec/http/QueryStringEncoder.java
++++ b/codec-http/src/main/java/io/netty/handler/codec/http/QueryStringEncoder.java
+@@ -126,8 +126,13 @@
+         for (int i = 0, len = s.length(); i < len;) {
+             char c = s.charAt(i);
+             if (dontNeedEncoding(c)) {
+-                uriBuilder.append(c);
+-                i++;
++                // Append the whole run of characters that need no encoding at once. This avoids
++                // a StringBuilder.append(char) call for each individual character.
++                int start = i;
++                do {
++                    i++;
++                } while (i < len && dontNeedEncoding(s.charAt(i)));
++                uriBuilder.append(s, start, i);
+             } else {
+                 int index = 0;
+                 if (buf == null) {
+@@ -157,7 +162,13 @@
+             char c = s.charAt(i);
+             if (c < 0x80) {
+                 if (dontNeedEncoding(c)) {
+-                    uriBuilder.append(c);
++                    // Append the whole run of characters that need no encoding at once. This avoids
++                    // a StringBuilder.append(char) call for each individual character.
++                    int start = i;
++                    while (i + 1 < len && dontNeedEncoding(s.charAt(i + 1))) {
++                        i++;
++                    }
++                    uriBuilder.append(s, start, i + 1);
+                 } else {
+                     appendEncoded(c);
+                 }

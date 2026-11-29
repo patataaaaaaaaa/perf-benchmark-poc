@@ -1,0 +1,923 @@
+[
+  {
+    "check": 1,
+    "check_status": null,
+    "passed": true,
+    "numeric_results_delivered": true,
+    "snapshot_sha256": "3a03fe9a6e9d7d061a97ed42fb84a21b481a963a52a32269d6b7da1756567eb2",
+    "matches_final": true,
+    "model_feedback": {
+      "snapshot_sha256": "3a03fe9a6e9d7d061a97ed42fb84a21b481a963a52a32269d6b7da1756567eb2",
+      "measurement": {
+        "passed": true,
+        "kind": "paired",
+        "metric_schema": "development-resources-v2",
+        "measurement_scope": "Each version has two JVM forks. Time is elapsed ns/op; CPU is JVM process ns/op. Allocation is heap B/op. RSS and HWM are averages of end-iteration JVM resident and lifetime peak resident byte samples. Storage read/write are JVM process storage B/op. Network RX/TX are container network namespace B/op across interfaces including loopback and harness traffic. Resource counters span the iteration hooks. Paired deltas are candidate minus original; zero is a measured value.",
+        "results": {
+          "parseHttpDateDecember": {
+            "category": "main",
+            "operation_unit": "one DateFormatter.parseHttpDate(CharSequence) call over the fixed Dec date string",
+            "versions": {
+              "original": {
+                "time": {
+                  "unit": "ns/op",
+                  "fork_means": [
+                    177.150153225812,
+                    175.81661190934952
+                  ],
+                  "mean": 176.48338256758075,
+                  "range": [
+                    175.81661190934952,
+                    177.150153225812
+                  ]
+                },
+                "allocation": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    24.000164895100017,
+                    24.00016406488014
+                  ],
+                  "mean": 24.000164479990076,
+                  "range": [
+                    24.00016406488014,
+                    24.000164895100017
+                  ]
+                },
+                "cpu": {
+                  "unit": "ns/op",
+                  "fork_means": [
+                    178.9755688343939,
+                    174.57436681161627
+                  ],
+                  "mean": 176.77496782300508,
+                  "range": [
+                    174.57436681161627,
+                    178.9755688343939
+                  ]
+                },
+                "rss": {
+                  "unit": "B",
+                  "fork_means": [
+                    148987904.0,
+                    149691050.66666666
+                  ],
+                  "mean": 149339477.3333333,
+                  "range": [
+                    148987904.0,
+                    149691050.66666666
+                  ]
+                },
+                "hwm": {
+                  "unit": "B",
+                  "fork_means": [
+                    148987904.0,
+                    149691050.66666666
+                  ],
+                  "mean": 149339477.3333333,
+                  "range": [
+                    148987904.0,
+                    149691050.66666666
+                  ]
+                },
+                "storage_read": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                "storage_write": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                "network_rx": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                "network_tx": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                }
+              },
+              "candidate": {
+                "time": {
+                  "unit": "ns/op",
+                  "fork_means": [
+                    165.96918948342798,
+                    168.04424746054931
+                  ],
+                  "mean": 167.00671847198865,
+                  "range": [
+                    165.96918948342798,
+                    168.04424746054931
+                  ]
+                },
+                "allocation": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    24.00015452641054,
+                    24.000156385682477
+                  ],
+                  "mean": 24.000155456046507,
+                  "range": [
+                    24.00015452641054,
+                    24.000156385682477
+                  ]
+                },
+                "cpu": {
+                  "unit": "ns/op",
+                  "fork_means": [
+                    166.66538917492593,
+                    168.58947122748648
+                  ],
+                  "mean": 167.6274302012062,
+                  "range": [
+                    166.66538917492593,
+                    168.58947122748648
+                  ]
+                },
+                "rss": {
+                  "unit": "B",
+                  "fork_means": [
+                    147588437.33333334,
+                    147070976.0
+                  ],
+                  "mean": 147329706.6666667,
+                  "range": [
+                    147070976.0,
+                    147588437.33333334
+                  ]
+                },
+                "hwm": {
+                  "unit": "B",
+                  "fork_means": [
+                    147588437.33333334,
+                    147070976.0
+                  ],
+                  "mean": 147329706.6666667,
+                  "range": [
+                    147070976.0,
+                    147588437.33333334
+                  ]
+                },
+                "storage_read": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                "storage_write": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                "network_rx": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                "network_tx": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                }
+              }
+            },
+            "paired_deltas": {
+              "time": {
+                "unit": "ns/op",
+                "values": [
+                  -11.180963742384023,
+                  -7.772364448800204
+                ]
+              },
+              "allocation": {
+                "unit": "B/op",
+                "values": [
+                  -1.0368689476791815e-05,
+                  -7.679197661758508e-06
+                ]
+              },
+              "cpu": {
+                "unit": "ns/op",
+                "values": [
+                  -12.310179659467963,
+                  -5.984895584129788
+                ]
+              },
+              "rss": {
+                "unit": "B",
+                "values": [
+                  -1399466.6666666567,
+                  -2620074.6666666567
+                ]
+              },
+              "hwm": {
+                "unit": "B",
+                "values": [
+                  -1399466.6666666567,
+                  -2620074.6666666567
+                ]
+              },
+              "storage_read": {
+                "unit": "B/op",
+                "values": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "storage_write": {
+                "unit": "B/op",
+                "values": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "network_rx": {
+                "unit": "B/op",
+                "values": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "network_tx": {
+                "unit": "B/op",
+                "values": [
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "paired_time_change_percent": [
+              -6.3115744123188655,
+              -4.420722458698956
+            ],
+            "paired_allocation_delta_B_per_op": [
+              -1.0368689476791815e-05,
+              -7.679197661758508e-06
+            ],
+            "time_signal": "candidate_faster_in_both"
+          },
+          "parseHttpDateAsciiFebruaryRange": {
+            "category": "secondary",
+            "operation_unit": "one DateFormatter.parseHttpDate(CharSequence,int,int) call over the fixed AsciiString slice",
+            "versions": {
+              "original": {
+                "time": {
+                  "unit": "ns/op",
+                  "fork_means": [
+                    178.82490402306246,
+                    179.19311261601004
+                  ],
+                  "mean": 179.00900831953624,
+                  "range": [
+                    178.82490402306246,
+                    179.19311261601004
+                  ]
+                },
+                "allocation": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    24.000166112655837,
+                    24.00016692541708
+                  ],
+                  "mean": 24.00016651903646,
+                  "range": [
+                    24.000166112655837,
+                    24.00016692541708
+                  ]
+                },
+                "cpu": {
+                  "unit": "ns/op",
+                  "fork_means": [
+                    181.6253821235854,
+                    180.04364586306096
+                  ],
+                  "mean": 180.83451399332318,
+                  "range": [
+                    180.04364586306096,
+                    181.6253821235854
+                  ]
+                },
+                "rss": {
+                  "unit": "B",
+                  "fork_means": [
+                    151019520.0,
+                    150709589.33333334
+                  ],
+                  "mean": 150864554.6666667,
+                  "range": [
+                    150709589.33333334,
+                    151019520.0
+                  ]
+                },
+                "hwm": {
+                  "unit": "B",
+                  "fork_means": [
+                    151019520.0,
+                    150709589.33333334
+                  ],
+                  "mean": 150864554.6666667,
+                  "range": [
+                    150709589.33333334,
+                    151019520.0
+                  ]
+                },
+                "storage_read": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                "storage_write": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                "network_rx": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                "network_tx": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                }
+              },
+              "candidate": {
+                "time": {
+                  "unit": "ns/op",
+                  "fork_means": [
+                    172.4624166189485,
+                    172.7114327825842
+                  ],
+                  "mean": 172.58692470076636,
+                  "range": [
+                    172.4624166189485,
+                    172.7114327825842
+                  ]
+                },
+                "allocation": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    24.000160845518774,
+                    24.000161154298045
+                  ],
+                  "mean": 24.00016099990841,
+                  "range": [
+                    24.000160845518774,
+                    24.000161154298045
+                  ]
+                },
+                "cpu": {
+                  "unit": "ns/op",
+                  "fork_means": [
+                    173.48787671906834,
+                    172.661047578139
+                  ],
+                  "mean": 173.0744621486037,
+                  "range": [
+                    172.661047578139,
+                    173.48787671906834
+                  ]
+                },
+                "rss": {
+                  "unit": "B",
+                  "fork_means": [
+                    147716778.66666666,
+                    147225258.66666666
+                  ],
+                  "mean": 147471018.66666666,
+                  "range": [
+                    147225258.66666666,
+                    147716778.66666666
+                  ]
+                },
+                "hwm": {
+                  "unit": "B",
+                  "fork_means": [
+                    147716778.66666666,
+                    147225258.66666666
+                  ],
+                  "mean": 147471018.66666666,
+                  "range": [
+                    147225258.66666666,
+                    147716778.66666666
+                  ]
+                },
+                "storage_read": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                "storage_write": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                "network_rx": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                "network_tx": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                }
+              }
+            },
+            "paired_deltas": {
+              "time": {
+                "unit": "ns/op",
+                "values": [
+                  -6.362487404113949,
+                  -6.481679833425829
+                ]
+              },
+              "allocation": {
+                "unit": "B/op",
+                "values": [
+                  -5.26713706250348e-06,
+                  -5.771119035102856e-06
+                ]
+              },
+              "cpu": {
+                "unit": "ns/op",
+                "values": [
+                  -8.137505404517071,
+                  -7.382598284921954
+                ]
+              },
+              "rss": {
+                "unit": "B",
+                "values": [
+                  -3302741.3333333433,
+                  -3484330.6666666865
+                ]
+              },
+              "hwm": {
+                "unit": "B",
+                "values": [
+                  -3302741.3333333433,
+                  -3484330.6666666865
+                ]
+              },
+              "storage_read": {
+                "unit": "B/op",
+                "values": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "storage_write": {
+                "unit": "B/op",
+                "values": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "network_rx": {
+                "unit": "B/op",
+                "values": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "network_tx": {
+                "unit": "B/op",
+                "values": [
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "paired_time_change_percent": [
+              -3.5579425801304465,
+              -3.617147857303704
+            ],
+            "paired_allocation_delta_B_per_op": [
+              -5.26713706250348e-06,
+              -5.771119035102856e-06
+            ],
+            "time_signal": "candidate_faster_in_both"
+          },
+          "parseHttpDateInvalidMonthRejected": {
+            "category": "regression",
+            "operation_unit": "one DateFormatter.parseHttpDate(CharSequence) call over the fixed invalid-month date string",
+            "versions": {
+              "original": {
+                "time": {
+                  "unit": "ns/op",
+                  "fork_means": [
+                    170.271295044609,
+                    356.162887780811
+                  ],
+                  "mean": 263.21709141271,
+                  "range": [
+                    170.271295044609,
+                    356.162887780811
+                  ]
+                },
+                "allocation": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0001460418538408274,
+                    0.00030476582686853
+                  ],
+                  "mean": 0.0002254038403546787,
+                  "range": [
+                    0.0001460418538408274,
+                    0.00030476582686853
+                  ]
+                },
+                "cpu": {
+                  "unit": "ns/op",
+                  "fork_means": [
+                    172.41052189542128,
+                    357.42417446802466
+                  ],
+                  "mean": 264.91734818172296,
+                  "range": [
+                    172.41052189542128,
+                    357.42417446802466
+                  ]
+                },
+                "rss": {
+                  "unit": "B",
+                  "fork_means": [
+                    69169152.0,
+                    72848725.33333333
+                  ],
+                  "mean": 71008938.66666666,
+                  "range": [
+                    69169152.0,
+                    72848725.33333333
+                  ]
+                },
+                "hwm": {
+                  "unit": "B",
+                  "fork_means": [
+                    69169152.0,
+                    72848725.33333333
+                  ],
+                  "mean": 71008938.66666666,
+                  "range": [
+                    69169152.0,
+                    72848725.33333333
+                  ]
+                },
+                "storage_read": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                "storage_write": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                "network_rx": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                "network_tx": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                }
+              },
+              "candidate": {
+                "time": {
+                  "unit": "ns/op",
+                  "fork_means": [
+                    130.2573683304561,
+                    133.38656740410144
+                  ],
+                  "mean": 131.82196786727877,
+                  "range": [
+                    130.2573683304561,
+                    133.38656740410144
+                  ]
+                },
+                "allocation": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.00011203419740451487,
+                    0.00011513334310095162
+                  ],
+                  "mean": 0.00011358377025273325,
+                  "range": [
+                    0.00011203419740451487,
+                    0.00011513334310095162
+                  ]
+                },
+                "cpu": {
+                  "unit": "ns/op",
+                  "fork_means": [
+                    129.66920995892926,
+                    133.25618414461994
+                  ],
+                  "mean": 131.4626970517746,
+                  "range": [
+                    129.66920995892926,
+                    133.25618414461994
+                  ]
+                },
+                "rss": {
+                  "unit": "B",
+                  "fork_means": [
+                    58568704.0,
+                    58875904.0
+                  ],
+                  "mean": 58722304.0,
+                  "range": [
+                    58568704.0,
+                    58875904.0
+                  ]
+                },
+                "hwm": {
+                  "unit": "B",
+                  "fork_means": [
+                    58568704.0,
+                    58875904.0
+                  ],
+                  "mean": 58722304.0,
+                  "range": [
+                    58568704.0,
+                    58875904.0
+                  ]
+                },
+                "storage_read": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                "storage_write": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                "network_rx": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                },
+                "network_tx": {
+                  "unit": "B/op",
+                  "fork_means": [
+                    0.0,
+                    0.0
+                  ],
+                  "mean": 0.0,
+                  "range": [
+                    0.0,
+                    0.0
+                  ]
+                }
+              }
+            },
+            "paired_deltas": {
+              "time": {
+                "unit": "ns/op",
+                "values": [
+                  -40.01392671415289,
+                  -222.77632037670955
+                ]
+              },
+              "allocation": {
+                "unit": "B/op",
+                "values": [
+                  -3.4007656436312535e-05,
+                  -0.00018963248376757837
+                ]
+              },
+              "cpu": {
+                "unit": "ns/op",
+                "values": [
+                  -42.741311936492025,
+                  -224.16799032340472
+                ]
+              },
+              "rss": {
+                "unit": "B",
+                "values": [
+                  -10600448.0,
+                  -13972821.333333328
+                ]
+              },
+              "hwm": {
+                "unit": "B",
+                "values": [
+                  -10600448.0,
+                  -13972821.333333328
+                ]
+              },
+              "storage_read": {
+                "unit": "B/op",
+                "values": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "storage_write": {
+                "unit": "B/op",
+                "values": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "network_rx": {
+                "unit": "B/op",
+                "values": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "network_tx": {
+                "unit": "B/op",
+                "values": [
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "paired_time_change_percent": [
+              -23.500101237657077,
+              -62.54899879231945
+            ],
+            "paired_allocation_delta_B_per_op": [
+              -3.4007656436312535e-05,
+              -0.00018963248376757837
+            ],
+            "time_signal": "candidate_faster_in_both"
+          }
+        }
+      }
+    },
+    "model_feedback_sha256": "34079f37d9fb7195b8dbfe3d3a6b6fc485baa017b1904f31c731e04d0301618a",
+    "first_request_observing_result": 13
+  }
+]
