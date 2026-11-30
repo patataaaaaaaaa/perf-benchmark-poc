@@ -1,0 +1,352 @@
+{
+  "task": "feb804d",
+  "status": "complete",
+  "policy": "container-pressure-v33",
+  "versions": [
+    "original",
+    "developer",
+    "candidate"
+  ],
+  "accepted_blocks": 5,
+  "scene_count": 3,
+  "metrics": {
+    "time": {
+      "developer": 1.0464475684198409,
+      "candidate": 1.0611433388657179
+    },
+    "cpu": {
+      "developer": 0.9239340894141638,
+      "candidate": 1.0633458916575989
+    },
+    "allocation": {
+      "developer": 1.3049976350115386,
+      "candidate": 1.3049977914038609
+    }
+  },
+  "scenes": [
+    {
+      "scenario": [
+        "io.netty.util.concurrent.ScheduleFutureTaskBenchmark.scheduleCancelLotsOutsideLoop",
+        {
+          "num": "100000"
+        },
+        "thrpt",
+        "ops/s"
+      ],
+      "metrics": {
+        "time": {
+          "five_block_scores": {
+            "original": [
+              169.7002341281658,
+              169.6156191314597,
+              166.9803058859934,
+              168.53991033410682,
+              171.81950734495828
+            ],
+            "developer": [
+              180.7874257086009,
+              183.9407549577792,
+              184.358937799829,
+              180.43956339449986,
+              184.02116856257945
+            ],
+            "candidate": [
+              175.394788778101,
+              182.6999453354287,
+              174.89837148109763,
+              162.28831734649822,
+              182.8806220098758
+            ]
+          },
+          "paired_geomean_vs_original": {
+            "developer": 1.0790069303853835,
+            "candidate": 1.0362902462747006
+          }
+        },
+        "cpu": {
+          "five_block_scores": {
+            "original": [
+              15458454.667223325,
+              15710140.881693607,
+              15605489.932952626,
+              15561848.999413095,
+              15401370.528989807
+            ],
+            "developer": [
+              17653399.682592064,
+              17772511.49905416,
+              17519716.59130292,
+              17792107.46301491,
+              17650978.73995333
+            ],
+            "candidate": [
+              14286614.172102803,
+              14241415.54641861,
+              14526070.220341656,
+              14885266.492551394,
+              13991065.945477018
+            ]
+          },
+          "paired_geomean_vs_original": {
+            "developer": 0.879485618587805,
+            "candidate": 1.0809390828900556
+          }
+        },
+        "allocation": {
+          "five_block_scores": {
+            "original": [
+              12003454.415048743,
+              12003454.69291213,
+              12003458.305147035,
+              12003455.742547443,
+              12003454.183785891
+            ],
+            "developer": [
+              7203458.2854843065,
+              7203458.366916524,
+              7203455.523159741,
+              7203459.826818581,
+              7203455.395504279
+            ],
+            "candidate": [
+              7203443.565637273,
+              7203456.321971373,
+              7203450.425034862,
+              7203449.469457068,
+              7203455.179845843
+            ]
+          },
+          "paired_geomean_vs_original": {
+            "developer": 1.666346404059553,
+            "candidate": 1.666347904715761
+          }
+        }
+      }
+    },
+    {
+      "scenario": [
+        "io.netty.util.concurrent.ScheduleFutureTaskBenchmark.scheduleLots",
+        {
+          "num": "100000"
+        },
+        "thrpt",
+        "ops/s"
+      ],
+      "metrics": {
+        "time": {
+          "five_block_scores": {
+            "original": [
+              514.4620484145433,
+              562.4023793759345,
+              495.1249299080027,
+              539.14170526933,
+              499.8494574593207
+            ],
+            "developer": [
+              536.0938917002397,
+              524.6459139190623,
+              555.9932661844343,
+              528.79743577398,
+              532.4070494519724
+            ],
+            "candidate": [
+              597.8096834962589,
+              557.9434984190766,
+              562.1741998378353,
+              557.8724212621511,
+              587.7058761860981
+            ]
+          },
+          "paired_geomean_vs_original": {
+            "developer": 1.026621787481299,
+            "candidate": 1.09751967056267
+          }
+        },
+        "cpu": {
+          "five_block_scores": {
+            "original": [
+              6013260.391894767,
+              5758193.037216168,
+              6287140.6977401,
+              5883045.327056084,
+              6136650.687295338
+            ],
+            "developer": [
+              5870458.284993458,
+              5924299.611756363,
+              5762498.814608987,
+              5931976.2587191025,
+              5865318.969725273
+            ],
+            "candidate": [
+              5495607.29295713,
+              5759877.0834084395,
+              5700560.385592149,
+              5759105.340158662,
+              5534137.404376584
+            ]
+          },
+          "paired_geomean_vs_original": {
+            "developer": 1.0242227537055093,
+            "candidate": 1.064452577646017
+          }
+        },
+        "allocation": {
+          "five_block_scores": {
+            "original": [
+              6664139.930126642,
+              6664139.732310409,
+              6664140.181308158,
+              6664139.880945559,
+              6664140.037525781
+            ],
+            "developer": [
+              6664139.820633457,
+              6664139.8645593105,
+              6664139.763984118,
+              6664139.8904596325,
+              6664139.8342863675
+            ],
+            "candidate": [
+              6664139.576272287,
+              6664139.769641074,
+              6664139.7001210125,
+              6664139.78938596,
+              6664139.583351151
+            ]
+          },
+          "paired_geomean_vs_original": {
+            "developer": 1.0000000176555015,
+            "candidate": 1.0000000403186344
+          }
+        }
+      }
+    },
+    {
+      "scenario": [
+        "io.netty.util.concurrent.ScheduleFutureTaskBenchmark.scheduleLotsOutsideLoop",
+        {
+          "num": "100000"
+        },
+        "thrpt",
+        "ops/s"
+      ],
+      "metrics": {
+        "time": {
+          "five_block_scores": {
+            "original": [
+              288.20631050370827,
+              285.7011523909676,
+              292.62970206188174,
+              291.2450730235475,
+              292.7950297006542
+            ],
+            "developer": [
+              300.14920582967994,
+              308.2576670289476,
+              302.7526522570852,
+              308.95999889443954,
+              281.2570491488342
+            ],
+            "candidate": [
+              308.2697980515925,
+              302.7607417202046,
+              298.22758212628133,
+              306.4052529457582,
+              308.3356810359511
+            ]
+          },
+          "paired_geomean_vs_original": {
+            "developer": 1.0344695428172423,
+            "candidate": 1.0505783176243417
+          }
+        },
+        "cpu": {
+          "five_block_scores": {
+            "original": [
+              11019697.843013806,
+              11153105.260932803,
+              10854890.905127535,
+              10831827.320492959,
+              10844658.870487887
+            ],
+            "developer": [
+              12515052.93915569,
+              12381331.915918361,
+              12337159.788276471,
+              12348470.70941061,
+              12899744.072921509
+            ],
+            "candidate": [
+              10474334.808737,
+              10540134.917438446,
+              10470177.710488804,
+              10448233.770866292,
+              10414977.69042241
+            ]
+          },
+          "paired_geomean_vs_original": {
+            "developer": 0.8755880211188962,
+            "candidate": 1.0449515025088334
+          }
+        },
+        "allocation": {
+          "five_block_scores": {
+            "original": [
+              9591723.003032,
+              9591724.769454384,
+              9591725.647607489,
+              9591726.53073516,
+              9591723.172723308
+            ],
+            "developer": [
+              7191727.623290912,
+              7191726.602128489,
+              7191725.50739849,
+              7191696.796710467,
+              7191727.930362825
+            ],
+            "candidate": [
+              7191724.604788302,
+              7191724.656733692,
+              7191726.35271637,
+              7191722.806400039,
+              7191726.309299993
+            ]
+          },
+          "paired_geomean_vs_original": {
+            "developer": 1.3337175856508368,
+            "candidate": 1.333716833826053
+          }
+        }
+      }
+    }
+  ],
+  "frozen_source_sha256": {
+    "original": {
+      "common/src/main/java/io/netty/util/concurrent/AbstractScheduledEventExecutor.java": "9c9a1342dcdc898c4bad60428dec07fc995863f891ae8c92b412a55a32a08782",
+      "common/src/main/java/io/netty/util/concurrent/PromiseTask.java": "59a2d6216e8416aa1913c74c9fc895816a2f794788d465de1d3a5d9264196dc2",
+      "common/src/main/java/io/netty/util/concurrent/ScheduledFutureTask.java": "f05e8f171f2dc59858fad2a599aa845d9165e9fdb2d0489916b14166e2b1af64"
+    },
+    "developer": {
+      "common/src/main/java/io/netty/util/concurrent/AbstractScheduledEventExecutor.java": "87e9b9f415f22f0a962a47096f53dcdaa519203d797da74adea74b703d030851",
+      "common/src/main/java/io/netty/util/concurrent/PromiseTask.java": "2a432438be9342be788b9c01b2b4eea46f2cfeb43f05a5132e0c2696ef04b867",
+      "common/src/main/java/io/netty/util/concurrent/ScheduledFutureTask.java": "0b200ecdd571519afa8ee95bd2365b043a7014dc1a433d556384127f30da30eb"
+    },
+    "candidate": {
+      "common/src/main/java/io/netty/util/concurrent/AbstractScheduledEventExecutor.java": "cf4457da8df60469eef23886262806024aa0ab68bdaa94606a802f7f5729de9e",
+      "common/src/main/java/io/netty/util/concurrent/PromiseTask.java": "59a2d6216e8416aa1913c74c9fc895816a2f794788d465de1d3a5d9264196dc2",
+      "common/src/main/java/io/netty/util/concurrent/ScheduledFutureTask.java": "460526144ecd1eaa911d42dffe799603a8ce5ec551e0f837d8f77453e8eb01d6"
+    }
+  },
+  "host": "lichi",
+  "arm": "balanced-feedback-r2",
+  "source_result_sha256": "5ac455337dc6b47730b226a8516bf55d671e04e60dc90ccaf1cba31a30c77fa9",
+  "block_sha256": [
+    "90ae13b378f6fa84a79b6af1933541870dee5102bed887aafd0f22b8b9102305",
+    "0e101cfe63b57b32076ec27446c1efba6b21a31575e32afd5055dab5564a8ae4",
+    "b6f99c00128913630aa7bb620d2040c2e623cde8984b7f0c6e555afecd3fe86d",
+    "d1657c7f23c854d71281d8874c251e10a5102980b7c9fbf902d7e79234feb93e",
+    "00623063d6a1fff0302b1fe34af551aa0cca3fd06f9b113cb3fd91c15742132a"
+  ]
+}

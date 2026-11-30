@@ -84,3 +84,30 @@
 | lookupNoNameMatch | 原版 | ns/op | 4.12339 | 4.1443 | 2.77388e-06 | 109.54 | 110.215 | 0 | 0 |
 | lookupNoNameMatch | 开发者版 | ns/op | 4.11967 | 4.14307 | 2.77112e-06 | 108.745 | 109.546 | 0 | 0 |
 | lookupNoNameMatch | 候选版 | ns/op | 4.12011 | 4.14167 | 2.76821e-06 | 109.615 | 110.395 | 0 | 0 |
+
+## main-feedback-r1
+
+有反馈，末版收到反馈 · dellserver · 5 个场景 · 每场景 5 个有效区组。
+
+| 同批参照 | 提速 | CPU 时间减少 | 堆分配减少 | RSS 减少 | 高水位减少 |
+| --- | --- | --- | --- | --- | --- |
+| 原版 | +41.54% | +29.36% | +29.41% | +0.01% | -0.06% |
+| 开发者版 | -18.22% | -22.27% | -22.21% | -0.22% | -0.19% |
+
+| 场景与参数 | 版本 | 主指标单位 | 主指标 | CPU（ns/op） | 堆分配（B/op） | RSS（MiB） | 高水位（MiB） | 存储读（B/op） | 存储写（B/op） |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| lookupNameAndValueMatchFirst | 原版 | ns/op | 15.4649 | 15.5375 | 1.04171e-05 | 109.288 | 110.093 | 0 | 0 |
+| lookupNameAndValueMatchFirst | 开发者版 | ns/op | 13.5563 | 13.6167 | 9.12556e-06 | 108.724 | 109.686 | 0 | 0 |
+| lookupNameAndValueMatchFirst | 候选版 | ns/op | 19.4402 | 19.5287 | 1.30805e-05 | 109.07 | 110.01 | 0 | 0 |
+| lookupNameAndValueMatchLast | 原版 | ns/op | 60.5551 | 60.8839 | 4.0757e-05 | 109.919 | 110.614 | 0 | 0 |
+| lookupNameAndValueMatchLast | 开发者版 | ns/op | 66.0786 | 66.4027 | 4.44956e-05 | 108.801 | 109.627 | 0 | 0 |
+| lookupNameAndValueMatchLast | 候选版 | ns/op | 45.0395 | 45.2536 | 3.03047e-05 | 109.62 | 110.353 | 0 | 0 |
+| lookupNameOnlyMatchBeginTable | 原版 | ns/op | 102.047 | 102.627 | 6.8749e-05 | 109.584 | 110.379 | 0 | 0 |
+| lookupNameOnlyMatchBeginTable | 开发者版 | ns/op | 12.6744 | 12.7457 | 8.54497e-06 | 109.292 | 110.034 | 0 | 0 |
+| lookupNameOnlyMatchBeginTable | 候选版 | ns/op | 18.7536 | 18.8558 | 1.26263e-05 | 109.349 | 109.912 | 0 | 0 |
+| lookupNameOnlyMatchEndTable | 原版 | ns/op | 18.8065 | 18.9046 | 1.26743e-05 | 108.672 | 109.606 | 0 | 0 |
+| lookupNameOnlyMatchEndTable | 开发者版 | ns/op | 9.84029 | 9.89497 | 6.63595e-06 | 109.554 | 110.396 | 0 | 0 |
+| lookupNameOnlyMatchEndTable | 候选版 | ns/op | 18.7312 | 18.827 | 1.25946e-05 | 108.025 | 109.12 | 0 | 0 |
+| lookupNoNameMatch | 原版 | ns/op | 4.11688 | 4.14009 | 2.7701e-06 | 109.058 | 109.626 | 0 | 0 |
+| lookupNoNameMatch | 开发者版 | ns/op | 4.1467 | 4.17178 | 2.78321e-06 | 108.872 | 109.881 | 0 | 0 |
+| lookupNoNameMatch | 候选版 | ns/op | 4.11789 | 4.14232 | 2.77067e-06 | 110.407 | 111.264 | 0 | 0 |

@@ -26,11 +26,11 @@
 | [查询字符串编码 `687308b`](measurements/687308b.md) | 堆分配 | 0% | +9.55% | [+10.06%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#687308b) | +9.33% | +7.18% | -1.42% |
 | [查询字符串编码 `687308b`](measurements/687308b.md) | RSS | 0% | -0.30% | [-0.18%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#687308b) | +0.08% | -0.30% | +0.19% |
 | [查询字符串编码 `687308b`](measurements/687308b.md) | 内存高水位 | 0% | -0.20% | [-0.09%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#687308b) | -0.01% | -0.18% | +0.11% |
-| [ByteBuf 转字符串 `87ec2f8`](measurements/87ec2f8.md) | 速度 | 0% | +85.96% | [+50.36%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#87ec2f8) | +34.53% | +56.96% | -21.86% |
-| [ByteBuf 转字符串 `87ec2f8`](measurements/87ec2f8.md) | CPU 时间 | 0% | +45.86% | [+33.02%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#87ec2f8) | +25.22% | +35.75% | -28.03% |
-| [ByteBuf 转字符串 `87ec2f8`](measurements/87ec2f8.md) | 堆分配 | 0% | +21.95% | [+9.26%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#87ec2f8) | +5.52% | +21.43% | -10.39% |
-| [ByteBuf 转字符串 `87ec2f8`](measurements/87ec2f8.md) | RSS | 0% | -2.85% | [-2.75%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#87ec2f8) | -2.25% | -2.31% | +0.55% |
-| [ByteBuf 转字符串 `87ec2f8`](measurements/87ec2f8.md) | 内存高水位 | 0% | -2.84% | [-2.74%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#87ec2f8) | -2.25% | -2.30% | +0.55% |
+| [ByteBuf 转字符串 `87ec2f8`](measurements/87ec2f8.md) | 速度 | 0% | +87.40% | [+50.36%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#87ec2f8) | +37.29% | +56.65% | -21.74% |
+| [ByteBuf 转字符串 `87ec2f8`](measurements/87ec2f8.md) | CPU 时间 | 0% | +46.32% | [+33.02%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#87ec2f8) | +26.71% | +35.63% | -27.95% |
+| [ByteBuf 转字符串 `87ec2f8`](measurements/87ec2f8.md) | 堆分配 | 0% | +21.90% | [+9.26%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#87ec2f8) | +4.58% | +21.28% | -10.96% |
+| [ByteBuf 转字符串 `87ec2f8`](measurements/87ec2f8.md) | RSS | 0% | -2.90% | [-2.75%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#87ec2f8) | -2.68% | -2.29% | +0.41% |
+| [ByteBuf 转字符串 `87ec2f8`](measurements/87ec2f8.md) | 内存高水位 | 0% | -2.90% | [-2.74%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#87ec2f8) | -2.67% | -2.29% | +0.41% |
 | [Recycler 同线程归还 `8a8337e`](measurements/8a8337e.md) | 速度 | 0% | -6.06% | [-6.42%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#8a8337e) | +2.90% | +1.18% | +8.62% |
 | [Recycler 同线程归还 `8a8337e`](measurements/8a8337e.md) | CPU 时间 | 0% | -6.39% | [-6.88%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#8a8337e) | +2.82% | +1.27% | +7.93% |
 | [Recycler 同线程归还 `8a8337e`](measurements/8a8337e.md) | 堆分配 | 0% | -2.93% | [-6.25%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#8a8337e) | +4.55% | +3.76% | +6.89% |
@@ -41,18 +41,18 @@
 | [查询字符串解码 `95b8db0`](measurements/95b8db0.md) | 堆分配 | 0% | +5.73% | [+5.43%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#95b8db0) | +10.45% | +9.61% | +4.56% |
 | [查询字符串解码 `95b8db0`](measurements/95b8db0.md) | RSS | 0% | -2.77% | [-2.27%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#95b8db0) | +0.08% | -1.41% | +2.05% |
 | [查询字符串解码 `95b8db0`](measurements/95b8db0.md) | 内存高水位 | 0% | -4.51% | [-4.69%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#95b8db0) | +0.06% | -2.24% | +3.28% |
-| [HPACK 静态表扫描 `ab8c4f2`](measurements/ab8c4f2.md) | 速度 | 0% | +72.38% | [+46.83%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#ab8c4f2) | +45.80% | +44.75% | -15.82% |
-| [HPACK 静态表扫描 `ab8c4f2`](measurements/ab8c4f2.md) | CPU 时间 | 0% | +41.97% | [+31.90%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#ab8c4f2) | +31.40% | +30.91% | -18.77% |
-| [HPACK 静态表扫描 `ab8c4f2`](measurements/ab8c4f2.md) | 堆分配 | 0% | +41.96% | [+31.87%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#ab8c4f2) | +31.41% | +30.90% | -18.77% |
-| [HPACK 静态表扫描 `ab8c4f2`](measurements/ab8c4f2.md) | RSS | 0% | -0.12% | [-0.02%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#ab8c4f2) | -0.37% | -0.41% | -0.28% |
-| [HPACK 静态表扫描 `ab8c4f2`](measurements/ab8c4f2.md) | 内存高水位 | 0% | -0.09% | [-0.04%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#ab8c4f2) | -0.46% | -0.41% | -0.34% |
+| [HPACK 静态表扫描 `ab8c4f2`](measurements/ab8c4f2.md) | 速度 | 0% | +72.55% | [+46.83%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#ab8c4f2) | +43.65% | +44.75% | -16.43% |
+| [HPACK 静态表扫描 `ab8c4f2`](measurements/ab8c4f2.md) | CPU 时间 | 0% | +42.03% | [+31.90%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#ab8c4f2) | +30.39% | +30.91% | -19.64% |
+| [HPACK 静态表扫描 `ab8c4f2`](measurements/ab8c4f2.md) | 堆分配 | 0% | +42.03% | [+31.87%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#ab8c4f2) | +30.42% | +30.90% | -19.62% |
+| [HPACK 静态表扫描 `ab8c4f2`](measurements/ab8c4f2.md) | RSS | 0% | -0.03% | [-0.02%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#ab8c4f2) | -0.18% | -0.41% | -0.27% |
+| [HPACK 静态表扫描 `ab8c4f2`](measurements/ab8c4f2.md) | 内存高水位 | 0% | -0.03% | [-0.04%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#ab8c4f2) | -0.26% | -0.41% | -0.30% |
 | [HTTP 日期解析 `b72fea3`](measurements/b72fea3.md) | 速度 | 0% | +22.74% | [-5.31%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#b72fea3) | +41.46% | +23.71% | +7.78% |
 | [HTTP 日期解析 `b72fea3`](measurements/b72fea3.md) | CPU 时间 | 0% | +18.55% | [-5.57%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#b72fea3) | +29.27% | +19.16% | +7.17% |
 | [HTTP 日期解析 `b72fea3`](measurements/b72fea3.md) | 堆分配 | 0% | 0.00% | [0.00%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#b72fea3) | 0.00% | 0.00% | 0.00% |
 | [HTTP 日期解析 `b72fea3`](measurements/b72fea3.md) | RSS | 0% | +0.24% | [+1.22%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#b72fea3) | +0.62% | +0.62% | +0.38% |
 | [HTTP 日期解析 `b72fea3`](measurements/b72fea3.md) | 内存高水位 | 0% | +0.06% | [+1.04%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#b72fea3) | +0.30% | +0.39% | +0.29% |
-| [跨线程定时任务提交 `feb804d`](measurements/feb804d.md) | 速度 | 0% | +3.71% | [+1.70%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#feb804d) | +4.63% | — | +0.89% |
-| [跨线程定时任务提交 `feb804d`](measurements/feb804d.md) | CPU 时间 | 0% | -9.33% | [+1.41%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#feb804d) | +2.52% | — | +10.84% |
-| [跨线程定时任务提交 `feb804d`](measurements/feb804d.md) | 堆分配 | 0% | +23.37% | [+15.66%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#feb804d) | +15.66% | — | -10.06% |
-| [跨线程定时任务提交 `feb804d`](measurements/feb804d.md) | RSS | 0% | -0.20% | [-0.26%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#feb804d) | -0.03% | — | +0.17% |
-| [跨线程定时任务提交 `feb804d`](measurements/feb804d.md) | 内存高水位 | 0% | -0.26% | [-0.35%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#feb804d) | -0.07% | — | +0.19% |
+| [跨线程定时任务提交 `feb804d`](measurements/feb804d.md) | 速度 | 0% | +3.92% | [+1.70%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#feb804d) | +4.53% | +4.91% | +0.77% |
+| [跨线程定时任务提交 `feb804d`](measurements/feb804d.md) | CPU 时间 | 0% | -9.10% | [+1.41%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#feb804d) | +2.67% | +3.72% | +11.27% |
+| [跨线程定时任务提交 `feb804d`](measurements/feb804d.md) | 堆分配 | 0% | +23.37% | [+15.66%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#feb804d) | +15.66% | +19.61% | -7.45% |
+| [跨线程定时任务提交 `feb804d`](measurements/feb804d.md) | RSS | 0% | +0.05% | [-0.26%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#feb804d) | -0.01% | +0.05% | -0.04% |
+| [跨线程定时任务提交 `feb804d`](measurements/feb804d.md) | 内存高水位 | 0% | +0.10% | [-0.35%](../2026-11-23_netty-baseline-report/absolute-measurements/gpt-codex.md#feb804d) | +0.01% | +0.07% | -0.06% |

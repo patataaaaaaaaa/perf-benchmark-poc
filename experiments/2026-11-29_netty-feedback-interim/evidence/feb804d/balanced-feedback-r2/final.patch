@@ -1,0 +1,89 @@
+--- a/common/src/main/java/io/netty/util/concurrent/AbstractScheduledEventExecutor.java
++++ b/common/src/main/java/io/netty/util/concurrent/AbstractScheduledEventExecutor.java
+@@ -246,19 +246,13 @@
+ 
+     private <V> ScheduledFuture<V> schedule(final ScheduledFutureTask<V> task) {
+         if (inEventLoop()) {
+-            scheduledTaskQueue().add(task.setId(nextTaskId++));
++            scheduledTaskQueue().add(task.setId(nextTaskId++).setScheduled());
+         } else {
+             final long deadlineNanos = task.deadlineNanos();
+-            final Runnable addToQueue = new Runnable() {
+-                @Override
+-                public void run() {
+-                    scheduledTaskQueue().add(task.setId(nextTaskId++));
+-                }
+-            };
+             if (beforeScheduledTaskSubmitted(deadlineNanos)) {
+-                execute(addToQueue);
++                execute(task);
+             } else {
+-                lazyExecute(addToQueue);
++                lazyExecute(task);
+                 // Second hook after scheduling to facilitate race-avoidance
+                 if (afterScheduledTaskSubmitted(deadlineNanos)) {
+                     execute(WAKEUP_TASK);
+@@ -273,12 +267,7 @@
+         if (inEventLoop()) {
+             scheduledTaskQueue().removeTyped(task);
+         } else {
+-            lazyExecute(new Runnable() {
+-                @Override
+-                public void run() {
+-                    scheduledTaskQueue().removeTyped(task);
+-                }
+-            });
++            lazyExecute(task);
+         }
+     }
+ 
+--- a/common/src/main/java/io/netty/util/concurrent/ScheduledFutureTask.java
++++ b/common/src/main/java/io/netty/util/concurrent/ScheduledFutureTask.java
+@@ -51,6 +51,13 @@
+ 
+     private int queueIndex = INDEX_NOT_IN_QUEUE;
+ 
++    /**
++     * {@code true} once this task has been added to the scheduled task queue. Tasks that are scheduled from a
++     * thread other than the event loop are handed to the event loop directly and add themselves to the queue
++     * when first run, which avoids allocating an additional {@link Runnable} for every schedule call.
++     */
++    private boolean scheduled;
++
+     ScheduledFutureTask(AbstractScheduledEventExecutor executor,
+             Runnable runnable, long nanoTime) {
+ 
+@@ -92,6 +99,11 @@
+ 
+     ScheduledFutureTask<V> setId(long id) {
+         this.id = id;
++        return this;
++    }
++
++    ScheduledFutureTask<V> setScheduled() {
++        scheduled = true;
+         return this;
+     }
+ 
+@@ -143,6 +155,21 @@
+ 
+     @Override
+     public void run() {
++        if (isCancelled()) {
++            // The task may be run as the Runnable that removes it from the scheduled task queue after a
++            // cancel from another thread, or it may have been polled from the queue after being cancelled.
++            // Make sure a cancelled task is never executed and is removed from the queue.
++            ((AbstractScheduledEventExecutor) executor()).scheduledTaskQueue().removeTyped(this);
++            return;
++        }
++        if (!scheduled) {
++            // This task was submitted to the event loop by another thread and is used as the Runnable which
++            // adds it to the scheduled task queue. This avoids allocating a dedicated Runnable per schedule call.
++            scheduled = true;
++            AbstractScheduledEventExecutor executor = (AbstractScheduledEventExecutor) executor();
++            executor.scheduledTaskQueue().add(setId(executor.nextTaskId++));
++            return;
++        }
+         assert executor().inEventLoop();
+         try {
+             if (periodNanos == 0) {

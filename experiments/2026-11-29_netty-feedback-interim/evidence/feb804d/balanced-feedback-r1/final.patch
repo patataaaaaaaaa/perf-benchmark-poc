@@ -1,0 +1,66 @@
+--- a/common/src/main/java/io/netty/util/concurrent/AbstractScheduledEventExecutor.java
++++ b/common/src/main/java/io/netty/util/concurrent/AbstractScheduledEventExecutor.java
+@@ -249,16 +249,10 @@
+             scheduledTaskQueue().add(task.setId(nextTaskId++));
+         } else {
+             final long deadlineNanos = task.deadlineNanos();
+-            final Runnable addToQueue = new Runnable() {
+-                @Override
+-                public void run() {
+-                    scheduledTaskQueue().add(task.setId(nextTaskId++));
+-                }
+-            };
+             if (beforeScheduledTaskSubmitted(deadlineNanos)) {
+-                execute(addToQueue);
++                execute(task);
+             } else {
+-                lazyExecute(addToQueue);
++                lazyExecute(task);
+                 // Second hook after scheduling to facilitate race-avoidance
+                 if (afterScheduledTaskSubmitted(deadlineNanos)) {
+                     execute(WAKEUP_TASK);
+--- a/common/src/main/java/io/netty/util/concurrent/ScheduledFutureTask.java
++++ b/common/src/main/java/io/netty/util/concurrent/ScheduledFutureTask.java
+@@ -51,6 +51,13 @@
+ 
+     private int queueIndex = INDEX_NOT_IN_QUEUE;
+ 
++    /**
++     * {@code true} once this task has been submitted to the scheduled task queue. When a task is scheduled from
++     * outside the event loop it is itself used as the {@link Runnable} which adds it to the queue, so {@link #run()}
++     * needs to distinguish between that submission step and the actual task execution.
++     */
++    private boolean submitted;
++
+     ScheduledFutureTask(AbstractScheduledEventExecutor executor,
+             Runnable runnable, long nanoTime) {
+ 
+@@ -92,7 +99,17 @@
+ 
+     ScheduledFutureTask<V> setId(long id) {
+         this.id = id;
++        submitted = true;
+         return this;
++    }
++
++    /**
++     * Adds this task to the scheduled task queue. This is also used as the task's {@link Runnable} when it is
++     * submitted from outside the event loop, avoiding the allocation of an additional wrapping {@link Runnable}.
++     */
++    private void addToQueue() {
++        AbstractScheduledEventExecutor executor = (AbstractScheduledEventExecutor) executor();
++        executor.scheduledTaskQueue().add(setId(executor.nextTaskId++));
+     }
+ 
+     @Override
+@@ -143,6 +160,10 @@
+ 
+     @Override
+     public void run() {
++        if (!submitted) {
++            addToQueue();
++            return;
++        }
+         assert executor().inEventLoop();
+         try {
+             if (periodNanos == 0) {

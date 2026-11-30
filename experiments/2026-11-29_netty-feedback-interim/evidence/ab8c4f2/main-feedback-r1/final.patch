@@ -1,0 +1,42 @@
+--- a/codec-http2/src/main/java/io/netty/handler/codec/http2/HpackEncoder.java
++++ b/codec-http2/src/main/java/io/netty/handler/codec/http2/HpackEncoder.java
+@@ -161,9 +161,10 @@
+ 
+         // If the peer will only use the static table
+         if (maxHeaderTableSize == 0) {
+-            int staticTableIndex = HpackStaticTable.getIndexInsensitive(name, value);
++            int nameIndex = HpackStaticTable.getIndex(name);
++            int staticTableIndex = nameIndex == -1 ? -1 :
++                    HpackStaticTable.getIndexInsensitive(name, value, nameIndex);
+             if (staticTableIndex == -1) {
+-                int nameIndex = HpackStaticTable.getIndex(name);
+                 encodeLiteral(out, name, value, IndexType.NONE, nameIndex);
+             } else {
+                 encodeInteger(out, 0x80, 7, staticTableIndex);
+--- a/codec-http2/src/main/java/io/netty/handler/codec/http2/HpackStaticTable.java
++++ b/codec-http2/src/main/java/io/netty/handler/codec/http2/HpackStaticTable.java
+@@ -150,11 +150,23 @@
+         if (index == -1) {
+             return -1;
+         }
++        return getIndexInsensitive(name, value, index);
++    }
+ 
++    /**
++     * Returns the index value for the given header field in the static table, starting the scan at
++     * {@code index}. Returns -1 if the header field is not in the static table.
++     */
++    static int getIndexInsensitive(CharSequence name, CharSequence value, int index) {
+         // Note this assumes all entries for a given header field are sequential.
+         while (index <= length) {
+             HpackHeaderField entry = getEntry(index);
+-            if (equalsVariableTime(name, entry.name) && equalsVariableTime(value, entry.value)) {
++            if (!equalsVariableTime(name, entry.name)) {
++                // All entries for a given header field are sequential, so once the name no longer matches
++                // there cannot be a later entry with this name.
++                return -1;
++            }
++            if (equalsVariableTime(value, entry.value)) {
+                 return index;
+             }
+             index++;

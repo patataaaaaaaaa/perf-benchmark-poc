@@ -1,0 +1,99 @@
+--- a/buffer/src/main/java/io/netty/buffer/ByteBufUtil.java
++++ b/buffer/src/main/java/io/netty/buffer/ByteBufUtil.java
+@@ -20,7 +20,6 @@
+ import io.netty.util.CharsetUtil;
+ import io.netty.util.Recycler;
+ import io.netty.util.Recycler.Handle;
+-import io.netty.util.concurrent.FastThreadLocal;
+ import io.netty.util.internal.PlatformDependent;
+ import io.netty.util.internal.StringUtil;
+ import io.netty.util.internal.SystemPropertyUtil;
+@@ -53,15 +52,8 @@
+ public final class ByteBufUtil {
+ 
+     private static final InternalLogger logger = InternalLoggerFactory.getInstance(ByteBufUtil.class);
+-    private static final FastThreadLocal<CharBuffer> CHAR_BUFFERS = new FastThreadLocal<CharBuffer>() {
+-        @Override
+-        protected CharBuffer initialValue() throws Exception {
+-            return CharBuffer.allocate(1024);
+-        }
+-    };
+ 
+     private static final byte WRITE_UTF_UNKNOWN = (byte) '?';
+-    private static final int MAX_CHAR_BUFFER_SIZE;
+     private static final int THREAD_LOCAL_BUFFER_SIZE;
+     private static final int MAX_BYTES_PER_CHAR_UTF8 =
+             (int) CharsetUtil.encoder(CharsetUtil.UTF_8).maxBytesPerChar();
+@@ -90,9 +82,6 @@
+ 
+         THREAD_LOCAL_BUFFER_SIZE = SystemPropertyUtil.getInt("io.netty.threadLocalDirectBufferSize", 0);
+         logger.debug("-Dio.netty.threadLocalDirectBufferSize: {}", THREAD_LOCAL_BUFFER_SIZE);
+-
+-        MAX_CHAR_BUFFER_SIZE = SystemPropertyUtil.getInt("io.netty.maxThreadLocalCharBufferSize", 16 * 1024);
+-        logger.debug("-Dio.netty.maxThreadLocalCharBufferSize: {}", MAX_CHAR_BUFFER_SIZE);
+     }
+ 
+     /**
+@@ -760,47 +749,22 @@
+         if (len == 0) {
+             return StringUtil.EMPTY_STRING;
+         }
+-        final CharsetDecoder decoder = CharsetUtil.decoder(charset);
+-        final int maxLength = (int) ((double) len * decoder.maxCharsPerByte());
+-        CharBuffer dst = CHAR_BUFFERS.get();
+-        if (dst.length() < maxLength) {
+-            dst = CharBuffer.allocate(maxLength);
+-            if (maxLength <= MAX_CHAR_BUFFER_SIZE) {
+-                CHAR_BUFFERS.set(dst);
+-            }
+-        } else {
+-            dst.clear();
+-        }
+-        if (src.nioBufferCount() == 1) {
+-            decodeString(decoder, src.nioBuffer(readerIndex, len), dst);
+-        } else {
+-            // We use a heap buffer as CharsetDecoder is most likely able to use a fast-path if src and dst buffers
+-            // are both backed by a byte array.
+-            ByteBuf buffer = src.alloc().heapBuffer(len);
+-            try {
+-                buffer.writeBytes(src, readerIndex, len);
+-                // Use internalNioBuffer(...) to reduce object creation.
+-                decodeString(decoder, buffer.internalNioBuffer(buffer.readerIndex(), len), dst);
+-            } finally {
+-                // Release the temporary buffer again.
+-                buffer.release();
+-            }
+-        }
+-        return dst.flip().toString();
+-    }
+-
+-    private static void decodeString(CharsetDecoder decoder, ByteBuffer src, CharBuffer dst) {
++
++        if (src.hasArray()) {
++            // Use the backing array directly and let String do an optimized copy/decode. This avoids
++            // an additional intermediate CharBuffer.
++            return new String(src.array(), src.arrayOffset() + readerIndex, len, charset);
++        }
++
++        // The buffer is not backed by an accessible byte array (e.g. a direct or composite buffer),
++        // so a single copy is unavoidable. Copy into a heap buffer and let String handle the decoding
++        // directly from its backing array.
++        ByteBuf buffer = src.alloc().heapBuffer(len);
+         try {
+-            CoderResult cr = decoder.decode(src, dst, true);
+-            if (!cr.isUnderflow()) {
+-                cr.throwException();
+-            }
+-            cr = decoder.flush(dst);
+-            if (!cr.isUnderflow()) {
+-                cr.throwException();
+-            }
+-        } catch (CharacterCodingException x) {
+-            throw new IllegalStateException(x);
++            src.getBytes(readerIndex, buffer.array(), buffer.arrayOffset(), len);
++            return new String(buffer.array(), buffer.arrayOffset(), len, charset);
++        } finally {
++            buffer.release();
+         }
+     }
+ 
